@@ -12,15 +12,18 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 INSTANCES = Path.home() / "curseforge/minecraft/Instances"
 SERVERS = ROOT.parent / "Gash's Dedicated on Lan/verification-work"
+PYLONS = ROOT.parent / "Gash's Super Pylons"
 MOD = "gash_super_pylons_generators"
+ADDON_VERSION = "1.0.1"
 PYLON = "gash_super_pylons:super_pylon"
 JDK17 = next(Path.home().glob(".gradle/jdks/*/bin/java.exe"))
 JDK21 = Path("C:/Program Files/Microsoft/jdk-21.0.12.8-hotspot/bin/java.exe")
 JDK25 = Path("C:/Program Files/Java/jdk-25.0.2/bin/java.exe")
 VERSIONS = {
-    "20.1": (JDK17, "forge-1.20.1", "forge-1.20.1-47.4.10", 25751),
-    "21": (JDK21, "neoforge-1.21.1", "neoforge-21.1.267", 25752),
-    "26.1.2": (JDK25, "neoforge-26.1.2", "neoforge-26.1.2.109", 25753),
+    "20.1": (JDK17, "forge-1.20.1", SERVERS / "forge-1.20.1-47.4.10", 25751),
+    "21": (JDK21, "neoforge-1.21.1", SERVERS / "neoforge-21.1.267", 25752),
+    "26.1.2": (JDK25, "neoforge-26.1.2", SERVERS / "neoforge-26.1.2.109", 25753),
+    "26.3": (JDK25, "neoforge-26.3", PYLONS / "artifacts/validation-1.3.0/installer-26.3", 25754),
 }
 
 
@@ -32,7 +35,7 @@ class Server:
         instance = INSTANCES / version
         self.root = instance / ".pylon-generators-tests" / (("compat-" if compat else "base-") + str(time.time_ns()))
         self.root.mkdir(parents=True)
-        libraries = SERVERS / distribution / "libraries"
+        libraries = distribution / "libraries"
         def link_or_copy(source, destination):
             try:
                 os.link(source, destination)
@@ -47,9 +50,14 @@ class Server:
         shutil.copyfile(eula, self.root / "eula.txt")
         mods = self.root / "mods"
         mods.mkdir()
-        base_name = f"gash_super_pylons-{module}-1.4.3.jar"
-        shutil.copyfile(instance / "mods" / base_name, mods / base_name)
-        addon = ROOT / module / "build/libs" / f"{MOD}-{module}-1.0.0.jar"
+        installed = instance / "mods"
+        base_jars = list(installed.glob(f"gash_super_pylons-{module}-*.jar"))
+        if len(base_jars) != 1:
+            raise RuntimeError(f"Expected a single Super Pylons JAR in {installed}, found {base_jars}")
+        shutil.copyfile(base_jars[0], mods / base_jars[0].name)
+        for integration in installed.glob(f"gash_super_pylons_integrations-{module}-*.jar"):
+            shutil.copyfile(integration, mods / integration.name)
+        addon = ROOT / module / "build/libs" / f"{MOD}-{module}-{ADDON_VERSION}.jar"
         shutil.copyfile(addon, mods / addon.name)
         if compat:
             names = ["Mekanism-1.*.jar"]

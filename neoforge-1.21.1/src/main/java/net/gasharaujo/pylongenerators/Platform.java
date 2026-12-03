@@ -64,7 +64,7 @@ public final class Platform {
         return handler.drain(request, IFluidHandler.FluidAction.EXECUTE).getAmount() / batch;
     }
 
-    static int burnTime(ServerLevel level, ItemStack stack) { return stack.getBurnTime(RecipeType.SMELTING); }
+    static int burnTime(ServerLevel level, PylonBlockEntityBase pylon, ItemStack stack) { return stack.getBurnTime(RecipeType.SMELTING); }
     static ItemStack fuelRemainder(ItemStack stack) { return stack.getCraftingRemainingItem(); }
 
     static int bioRate() { return OritechFuel.rate(); }

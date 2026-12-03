@@ -1,6 +1,6 @@
 import java.nio.file.Files
 
-version = '1.0.0'
+version = '1.0.1'
 group = 'net.gasharaujo.pylongenerators'
 base.archivesName = "gash_super_pylons_generators-${loaderName}-${minecraftVersion}"
 def targetJava = javaVersion.toInteger()
@@ -8,6 +8,10 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(targetJava)
 sourceSets.main {
     java.srcDir '../common/src/main/java'
     resources.srcDir '../common/src/main/resources'
+    if (minecraftVersion in ['26.1.2', '26.3']) {
+        java.srcDir '../modern/src/main/java'
+        resources.srcDir '../modern/src/main/resources'
+    }
 }
 
 def dependency = "gash_super_pylons-${loaderName}-${minecraftVersion}-1.4.3.jar"

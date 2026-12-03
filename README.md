@@ -28,5 +28,6 @@ Oritech, Mekanism e Mekanism Generators são opcionais. A receita do Bio aparece
 | `forge-1.20.1` | 17 |
 | `neoforge-1.21.1` | 21 |
 | `neoforge-26.1.2` | 25 |
+| `neoforge-26.3` | 25 |
 
 Execute `gradlew build` de dentro do módulo. Opcionalmente, passe `-PsuperPylonsJar=<caminho>` para compilar contra uma cópia local do mod base. O JAR gerado aparece em `build/libs`.

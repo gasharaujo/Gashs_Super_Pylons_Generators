@@ -98,7 +98,7 @@ public final class Generation {
         Generator kind = state.kind;
         if (kind.burnsItems() && pylon.getStoredCount() > 0) {
             ItemStack stack = pylon.getStoredItem();
-            Fuel fuel = Fuel.item(kind, level, stack);
+            Fuel fuel = Fuel.item(kind, level, pylon, stack);
             if (fuel != null) {
                 return new Input(fuel, wanted -> {
                     long used = GeneratorAccess.of(pylon).gspg$extractItem(stack, Math.min(wanted, pylon.getStoredCount()));

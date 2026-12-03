@@ -7,7 +7,7 @@ import net.gasharaujo.superpylons.block.PylonBlockEntityBase;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LightningBolt;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LightningRodBlock;
 
 public final class LightningGeneration {
     private static final int ROD_RANGE = 128;
@@ -44,7 +44,7 @@ public final class LightningGeneration {
         Set<BlockPos> rods = RODS.get(level);
         if (rods == null || rods.isEmpty()) return vanilla;
         double closest = ROD_RANGE * ROD_RANGE;
-        if (level.getBlockState(vanilla.below()).is(Blocks.LIGHTNING_ROD)) closest = origin.distSqr(vanilla);
+        if (level.getBlockState(vanilla.below()).getBlock() instanceof LightningRodBlock) closest = origin.distSqr(vanilla);
         BlockPos result = vanilla;
         for (var iterator = rods.iterator(); iterator.hasNext();) {
             BlockPos pos = iterator.next();

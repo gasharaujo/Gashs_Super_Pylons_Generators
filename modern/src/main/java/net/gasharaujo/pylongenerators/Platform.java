@@ -8,10 +8,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
@@ -69,7 +67,7 @@ public final class Platform {
         }
     }
 
-    static int burnTime(ServerLevel level, ItemStack stack) { return stack.getBurnTime(RecipeType.SMELTING, level.fuelValues()); }
+    static int burnTime(ServerLevel level, PylonBlockEntityBase pylon, ItemStack stack) { return ModernMinecraft.burnTime(level, pylon, stack); }
     static ItemStack fuelRemainder(ItemStack stack) { var remainder = stack.getCraftingRemainder();
         return remainder == null ? ItemStack.EMPTY : remainder.create(); }
 
@@ -86,7 +84,7 @@ public final class Platform {
     static boolean blocksBeacon(ServerLevel level, BlockPos pos, BlockState state) { return state.getLightDampening() >= 15; }
 
     static void strike(ServerLevel level, BlockPos pos) {
-        var lightning = EntityType.LIGHTNING_BOLT.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+        var lightning = ModernMinecraft.lightning(level);
         if (lightning == null) return;
         lightning.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
         level.addFreshEntity(lightning);

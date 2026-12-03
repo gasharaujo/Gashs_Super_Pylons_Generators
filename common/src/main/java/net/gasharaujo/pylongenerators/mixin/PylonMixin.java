@@ -120,7 +120,7 @@ abstract class PylonMixin implements GeneratorAccess {
         gspg$state.load("");
         LightningGeneration.forget(server, pylon.getBlockPos());
         ItemStack item = kind.stack();
-        if (!player.getInventory().add(item)) player.drop(item, false);
+        if (!player.getInventory().add(item)) Block.popResource(server, pylon.getBlockPos(), item);
         capabilitiesChanged();
         sync();
     }

@@ -1,0 +1,11 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+apply from: '../build-common.gradle'
+
+neoForge {
+    version = loaderVersion
+    mods { gash_super_pylons_generators { sourceSet sourceSets.main } }
+}
