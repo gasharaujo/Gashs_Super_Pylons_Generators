@@ -1,0 +1,46 @@
+import java.nio.file.Files
+
+version = '1.0.0'
+group = 'net.gasharaujo.pylongenerators'
+base.archivesName = "gash_super_pylons_generators-${loaderName}-${minecraftVersion}"
+def targetJava = javaVersion.toInteger()
+java.toolchain.languageVersion = JavaLanguageVersion.of(targetJava)
+sourceSets.main {
+    java.srcDir '../common/src/main/java'
+    resources.srcDir '../common/src/main/resources'
+}
+
+def dependency = "gash_super_pylons-${loaderName}-${minecraftVersion}-1.4.3.jar"
+def siblingJar = file("../../Gash's Super Pylons/artifacts/${dependency}")
+def suppliedJar = providers.gradleProperty('superPylonsJar').orNull
+def cachedJar = layout.buildDirectory.file("dependencies/${dependency}")
+def pylonJar = suppliedJar ? files(suppliedJar) : siblingJar.isFile() ? files(siblingJar) : files(cachedJar)
+if (!suppliedJar && !siblingJar.isFile()) {
+    def fetch = tasks.register('downloadSuperPylons') {
+        outputs.file cachedJar
+        doLast {
+            def connection = new URI("https://github.com/gasharaujo/gash_super_pylons/releases/download/v1.4.3/${dependency}").toURL().openConnection()
+            connection.connectTimeout = 15000
+            connection.readTimeout = 30000
+            def destination = cachedJar.get().asFile.toPath()
+            Files.createDirectories(destination.parent)
+            def temporary = Files.createTempFile(destination.parent, 'pylons-', '.jar')
+            try {
+                connection.inputStream.withCloseable { Files.copy(it, temporary, java.nio.file.StandardCopyOption.REPLACE_EXISTING) }
+                Files.move(temporary, destination, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            } finally {
+                Files.deleteIfExists(temporary)
+            }
+        }
+    }
+    pylonJar.builtBy(fetch)
+}
+dependencies { compileOnly pylonJar }
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = targetJava
+}
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/*.toml') { expand(version: project.version) }
+}

@@ -1,0 +1,208 @@
+package net.gasharaujo.pylongenerators.mixin;
+
+import java.util.EnumMap;
+import net.gasharaujo.pylongenerators.Generation;
+import net.gasharaujo.pylongenerators.Generator;
+import net.gasharaujo.pylongenerators.GeneratorAccess;
+import net.gasharaujo.pylongenerators.GeneratorState;
+import net.gasharaujo.pylongenerators.LightningGeneration;
+import net.gasharaujo.pylongenerators.GeneratorRules;
+import net.gasharaujo.superpylons.block.PylonBlockEntityBase;
+import net.gasharaujo.superpylons.block.PylonUpgrade;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.material.Fluid;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(value = PylonBlockEntityBase.class, remap = false)
+abstract class PylonMixin implements GeneratorAccess {
+    @Shadow @Final private EnumMap<PylonUpgrade.Slot, PylonUpgrade> upgrades;
+    @Shadow private boolean contentsDropped;
+    @Shadow private boolean automationPaused() { throw new AssertionError(); }
+    @Shadow protected abstract void sync();
+    @Shadow protected abstract void clearFluid();
+    @Shadow protected abstract void capabilitiesChanged();
+    @Shadow abstract long extractItemAmount(ItemStack item, long count, boolean simulate);
+    @Shadow protected abstract void notifyPlayer(Player player, Component message);
+
+    @Unique private final GeneratorState gspg$state = new GeneratorState();
+    @Unique private PylonBlockEntityBase gspg$self() { return (PylonBlockEntityBase) (Object) this; }
+
+    @Override public GeneratorState gspg$state() { return gspg$state; }
+    @Override public PylonUpgrade gspg$upgrade(PylonUpgrade.Slot slot) { return upgrades.get(slot); }
+    @Override public boolean gspg$paused() { return automationPaused(); }
+    @Override public void gspg$sync() { sync(); }
+    @Override public void gspg$invalidate() { capabilitiesChanged(); }
+    @Override public long gspg$extractItem(ItemStack stack, long count) { return extractItemAmount(stack, count, false); }
+
+    @Inject(method = "use", at = @At("HEAD"), cancellable = true)
+    private void gspg$use(Player player, InteractionHand hand, CallbackInfoReturnable<Boolean> callback) {
+        if (player.isSpectator() || gspg$self().isHub()) return;
+        ItemStack stack = player.getItemInHand(hand);
+        Generator next = Generator.from(stack.getItem());
+        if (next == null) return;
+        callback.setReturnValue(true);
+        var pylon = gspg$self();
+        if (!(pylon.getLevel() instanceof ServerLevel server)) return;
+        if (gspg$state.kind != null || pylon.getGenerator() != null) {
+            gspg$message(player, "occupied");
+            return;
+        }
+        if (pylon.isVoid() || next.hasTank() && !GeneratorRules.acceptsExistingFluid(pylon, server, next)) {
+            gspg$message(player, "incompatible");
+            return;
+        }
+        gspg$state.kind = next;
+        if (!player.getAbilities().instabuild) stack.shrink(1);
+        capabilitiesChanged();
+        sync();
+        notifyPlayer(player, Component.translatable("message.gash_super_pylons_generators.installed", next.stack().getHoverName()));
+    }
+
+    @Inject(method = "install", at = @At("HEAD"), cancellable = true)
+    private void gspg$conflictingUpgrade(Player player, ItemStack stack, PylonUpgrade next, CallbackInfo callback) {
+        if (gspg$state.kind == null) return;
+        if (next.slot() == PylonUpgrade.Slot.GENERATOR || next == PylonUpgrade.VOID) {
+            gspg$message(player, next == PylonUpgrade.VOID ? "incompatible" : "occupied");
+            callback.cancel();
+        }
+    }
+
+    @Inject(method = "applyUpgradeSetup", at = @At("HEAD"), cancellable = true)
+    private void gspg$conflictingSetup(Player player, String upgrades, CallbackInfo callback) {
+        for (String id : upgrades.split(",")) {
+            if (GeneratorState.isGeneratorToken(id)) {
+                if (gspg$state.kind == null || !id.startsWith("gspg:" + gspg$state.kind.name() + ":")) {
+                    gspg$message(player, "incompatible");
+                    callback.cancel();
+                    return;
+                }
+            }
+            if (gspg$state.kind == null) continue;
+            PylonUpgrade next = PylonUpgrade.byId(id);
+            if (next != null && (next.slot() == PylonUpgrade.Slot.GENERATOR || next == PylonUpgrade.VOID)) {
+                gspg$message(player, "incompatible");
+                callback.cancel();
+                return;
+            }
+        }
+    }
+
+    @Inject(method = "upgradeRemovalBlocker", at = @At("HEAD"), cancellable = true)
+    private void gspg$allowRemovingEnergy(PylonUpgrade upgrade, CallbackInfoReturnable<String> callback) {
+        if (gspg$state.kind != null && upgrade.isEnergy() &&
+            gspg$self().getEnergy() <= gspg$state.kind.buffer.value()) callback.setReturnValue(null);
+    }
+
+    @Inject(method = "tryRemoveUpgrade", at = @At("HEAD"), cancellable = true)
+    private void gspg$remove(Player player, CallbackInfoReturnable<Boolean> callback) {
+        Generator kind = gspg$state.kind;
+        if (kind == null || !upgrades.isEmpty()) return;
+        callback.setReturnValue(true);
+        var pylon = gspg$self();
+        if (!(pylon.getLevel() instanceof ServerLevel server)) return;
+        if (pylon.getEnergy() > 0 || kind.hasTank() && pylon.getFluidAmount() > 0 || gspg$state.hasFuel()) {
+            gspg$message(player, "drain");
+            return;
+        }
+        gspg$state.load("");
+        LightningGeneration.forget(server, pylon.getBlockPos());
+        ItemStack item = kind.stack();
+        if (!player.getInventory().add(item)) player.drop(item, false);
+        capabilitiesChanged();
+        sync();
+    }
+
+    @Inject(method = "saveUpgrades", at = @At("RETURN"), cancellable = true)
+    private void gspg$save(CallbackInfoReturnable<String> callback) {
+        if (gspg$state.kind == null) return;
+        String original = callback.getReturnValue();
+        callback.setReturnValue(original.isEmpty() ? gspg$state.save() : original + "," + gspg$state.save());
+    }
+
+    @Inject(method = "loadUpgrades", at = @At("RETURN"))
+    private void gspg$load(String saved, CallbackInfo callback) {
+        if (!gspg$self().isHub() && !gspg$self().isVoid() && gspg$self().getGenerator() == null) gspg$state.load(saved);
+        else gspg$state.load("");
+    }
+
+    @Inject(method = "isEnergy", at = @At("HEAD"), cancellable = true)
+    private void gspg$energy(CallbackInfoReturnable<Boolean> callback) {
+        if (gspg$state.kind != null) callback.setReturnValue(true);
+    }
+
+    @Inject(method = "getEnergyCapacity", at = @At("RETURN"), cancellable = true)
+    private void gspg$capacity(CallbackInfoReturnable<Integer> callback) {
+        if (gspg$state.kind != null) callback.setReturnValue(Math.max(callback.getReturnValueI(), gspg$state.kind.buffer.value()));
+    }
+
+    @Inject(method = "energyLimit", at = @At("HEAD"), cancellable = true)
+    private void gspg$creditLimit(boolean input, int requested, CallbackInfoReturnable<Integer> callback) {
+        if (input && gspg$state.crediting) callback.setReturnValue(Math.min(requested, Generation.room(gspg$self())));
+    }
+
+    @Redirect(method = "energyLimit", at = @At(value = "INVOKE",
+        target = "Lnet/gasharaujo/superpylons/block/PylonUpgrade;energyTransfer()I"))
+    private int gspg$energyRate(PylonUpgrade installed) {
+        Generator kind = gspg$state.kind;
+        return kind == null ? installed.energyTransfer() :
+            Math.max(installed == null ? 0 : installed.energyTransfer(), kind.buffer.energyTransfer());
+    }
+
+    @Inject(method = "isTank", at = @At("HEAD"), cancellable = true)
+    private void gspg$tank(CallbackInfoReturnable<Boolean> callback) {
+        if (gspg$state.kind != null && gspg$state.kind.hasTank()) callback.setReturnValue(true);
+    }
+
+    @Inject(method = "canFillFluid", at = @At("HEAD"), cancellable = true)
+    private void gspg$fluids(Fluid fluid, CallbackInfoReturnable<Boolean> callback) {
+        if (gspg$state.kind != null && gspg$state.kind.hasTank()) {
+            callback.setReturnValue(GeneratorRules.acceptsFluid(gspg$self(), gspg$state.kind, fluid));
+        }
+    }
+
+    @Inject(method = "canStoreItem", at = @At("HEAD"), cancellable = true)
+    private void gspg$items(ItemStack stack, CallbackInfoReturnable<Boolean> callback) {
+        if (Generator.from(stack.getItem()) != null) callback.setReturnValue(false);
+    }
+
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void gspg$tick(ServerLevel level, CallbackInfo callback) {
+        if (!gspg$self().isRemoved() && gspg$state.kind != null) Generation.tick(gspg$self(), level);
+    }
+
+    @Inject(method = "hasPackedDrop", at = @At("HEAD"), cancellable = true)
+    private void gspg$pack(CallbackInfoReturnable<Boolean> callback) {
+        if (gspg$state.kind != null) callback.setReturnValue(true);
+    }
+
+    @Redirect(method = "dropContents", at = @At(value = "INVOKE",
+        target = "Lnet/gasharaujo/superpylons/block/PylonBlockEntityBase;clearFluid()V"))
+    private void gspg$packFuelTank(PylonBlockEntityBase pylon) {
+        if (gspg$state.kind == null || !gspg$state.kind.hasTank()) clearFluid();
+    }
+
+    @Inject(method = "dropContents", at = @At("HEAD"))
+    private void gspg$drop(CallbackInfo callback) {
+        var pylon = gspg$self();
+        if (!contentsDropped && gspg$state.kind != null && pylon.getLevel() instanceof ServerLevel server) {
+            LightningGeneration.forget(server, pylon.getBlockPos());
+        }
+    }
+
+    @Unique private void gspg$message(Player player, String message) {
+        notifyPlayer(player, Component.translatable("message.gash_super_pylons_generators." + message));
+    }
+}

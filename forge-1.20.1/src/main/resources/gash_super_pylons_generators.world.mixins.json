@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.gasharaujo.pylongenerators.world",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "BuddingTicksMixin",
+    "BuddingGrowthMixin",
+    "LightningTargetMixin",
+    "ForgeEnergyCapabilityMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "gash_super_pylons:energy_upgrade_2",
+    "minecraft:lava_bucket",
+    "minecraft:lava_bucket"
+  ],
+  "result": {
+    "id": "gash_super_pylons_generators:magmatic_generator"
+  }
+}

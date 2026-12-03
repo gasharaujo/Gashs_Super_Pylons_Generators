@@ -1,0 +1,54 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "All Rights Reserved"
+issueTrackerURL = "https://github.com/gasharaujo/Gashs_Super_Pylons_Generators/issues"
+
+[[mods]]
+modId = "gash_super_pylons_generators"
+version = "${version}"
+displayName = "Gash's Super Pylons Generators"
+authors = "Gasharaujo"
+description = "Eight energy generation upgrades for Gash's Super Pylons."
+
+
+[[dependencies.gash_super_pylons_generators]]
+modId = "forge"
+mandatory = true
+versionRange = "[47.4.10,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.gash_super_pylons_generators]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.20.1]"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.gash_super_pylons_generators]]
+modId = "gash_super_pylons"
+mandatory = true
+versionRange = "[1.4.3,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.gash_super_pylons_generators]]
+modId = "mekanism"
+mandatory = false
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.gash_super_pylons_generators]]
+modId = "mekanismgenerators"
+mandatory = false
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.gash_super_pylons_generators]]
+modId = "oritech"
+mandatory = false
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"

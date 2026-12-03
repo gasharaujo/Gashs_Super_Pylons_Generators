@@ -1,0 +1,29 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#c:biofuel",
+      "required": false
+    },
+    {
+      "id": "#c:ethanol",
+      "required": false
+    },
+    {
+      "id": "#forge:biofuel",
+      "required": false
+    },
+    {
+      "id": "#forge:ethanol",
+      "required": false
+    },
+    {
+      "id": "oritech:still_biofuel",
+      "required": false
+    },
+    {
+      "id": "mekanism:bioethanol",
+      "required": false
+    }
+  ]
+}

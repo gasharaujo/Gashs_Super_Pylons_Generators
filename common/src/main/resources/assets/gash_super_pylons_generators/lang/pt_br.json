@@ -1,0 +1,23 @@
+{
+  "itemGroup.gash_super_pylons_generators": "Geradores de energia",
+  "message.gash_super_pylons_generators.occupied": "Este pylon já tem um gerador.",
+  "message.gash_super_pylons_generators.drain": "Esvazie os buffers do gerador antes de removê-lo.",
+  "message.gash_super_pylons_generators.incompatible": "Este upgrade é incompatível com o gerador.",
+  "message.gash_super_pylons_generators.installed": "%s instalado",
+  "item.gash_super_pylons_generators.redstone_generator": "Gerador de Redstone",
+  "item.gash_super_pylons_generators.slime_generator": "Gerador de Slime",
+  "item.gash_super_pylons_generators.solar_generator": "Gerador Solar",
+  "item.gash_super_pylons_generators.magmatic_generator": "Gerador Magmático",
+  "item.gash_super_pylons_generators.coal_generator": "Gerador a Carvão",
+  "item.gash_super_pylons_generators.bio_generator": "Biogerador",
+  "item.gash_super_pylons_generators.lightning_generator": "Gerador de Raios",
+  "item.gash_super_pylons_generators.budding_generator": "Gerador de Brotamento",
+  "tooltip.gash_super_pylons_generators.redstone_generator": "80 FE/t · Redstone",
+  "tooltip.gash_super_pylons_generators.slime_generator": "60 FE/t · Bolas de slime",
+  "tooltip.gash_super_pylons_generators.solar_generator": "35 FE/t · Céu aberto",
+  "tooltip.gash_super_pylons_generators.magmatic_generator": "60 FE/t · Lava",
+  "tooltip.gash_super_pylons_generators.coal_generator": "60 FE/t · Combustível de fornalha",
+  "tooltip.gash_super_pylons_generators.bio_generator": "Combustível de fornalha e líquidos ou químicos compatíveis",
+  "tooltip.gash_super_pylons_generators.lightning_generator": "40.000 FE por raio",
+  "tooltip.gash_super_pylons_generators.budding_generator": "1.000 FE por crescimento interceptado"
+}

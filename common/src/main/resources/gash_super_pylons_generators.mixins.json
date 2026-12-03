@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.gasharaujo.pylongenerators.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "PylonMixin",
+    "PylonEnergyPortMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

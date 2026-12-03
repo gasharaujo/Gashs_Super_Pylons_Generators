@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "gash_super_pylons:energy_upgrade_1",
+    "minecraft:furnace"
+  ],
+  "result": {
+    "id": "gash_super_pylons_generators:coal_generator"
+  }
+}
