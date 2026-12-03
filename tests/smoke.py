@@ -14,7 +14,7 @@ INSTANCES = Path.home() / "curseforge/minecraft/Instances"
 SERVERS = ROOT.parent / "Gash's Dedicated on Lan/verification-work"
 PYLONS = ROOT.parent / "Gash's Super Pylons"
 MOD = "gash_super_pylons_generators"
-ADDON_VERSION = "1.0.1"
+ADDON_VERSION = "1.0.2"
 PYLON = "gash_super_pylons:super_pylon"
 JDK17 = next(Path.home().glob(".gradle/jdks/*/bin/java.exe"))
 JDK21 = Path("C:/Program Files/Microsoft/jdk-21.0.12.8-hotspot/bin/java.exe")
@@ -166,6 +166,14 @@ def exercise(server):
     server.energy("20 100 4", "11636", "Speed and fuel consumption in Super + Quantity")
     server.generator("28 100 4", "COAL", super_quantity, server.item("minecraft:coal_block"))
     server.energy("28 100 4", "864000", "coal block uses nine furnace-fuel durations")
+    template = '{FluidName:"minecraft:lava",Amount:1}' if server.version == "20.1" else (
+        '{id:"minecraft:lava",amount:1}' if server.version == "21" else '{id:"minecraft:lava"}')
+    server.generator("29 100 5", "COAL", extra=',fluid_amount:500L,fluid_template:' + template)
+    server.verify("if data block 29 100 5 {fluid_amount:500L}", "Coal preserves lava saved by earlier builds")
+    server.generator("30 100 6", "COAL")
+    server.generator("30 100 7", "MAGMATIC", "extract_fluid_upgrade",
+                     ',work_direction:"north",energy:10000000,fluid_amount:500L,fluid_template:' + template)
+
     server.generator("36 100 4", "SOLAR")
     server.command("setblock 37 101 4 minecraft:bedrock")
     server.generator("37 100 4", "SOLAR")
@@ -184,14 +192,17 @@ def exercise(server):
     server.generator("52 100 4", "BUDDING", "super_upgrade,speed_upgrade_6,quantity_upgrade_6", ',work_direction:"down"')
     server.energy("52 100 4", "896000..", "Super budding runs extra growth attempts")
     server.verify(f"if block 52 100 4 {PYLON}", "budding did not replace pylon")
-    template = '{FluidName:"minecraft:lava",Amount:1}' if server.version == "20.1" else (
-        '{id:"minecraft:lava",amount:1}' if server.version == "21" else '{id:"minecraft:lava"}')
+    server.verify("if data block 30 100 6 {fluid_amount:0L} if data block 30 100 7 {fluid_amount:500L}",
+                  "Coal generator does not provide a tank for liquid transfers")
     server.generator("60 100 4", "MAGMATIC", super_quantity, ',fluid_amount:500L,fluid_template:' + template)
     server.energy("60 100 4", "1200", "500 mB of lava gives 20 ticks of magmatic power")
     server.verify("if data block 60 100 4 {fluid_amount:0L}", "magmatic consumed the lava")
-    server.generator("68 100 4", "BIO", super_quantity, server.item("minecraft:coal"))
-    expected = 1600 * (64 if server.compat and server.version == "21" else 350)
-    server.energy("68 100 4", str(expected), "Bio consumes furnace fuel")
+    server.generator("68 100 4", "BIO", super_quantity,
+                     server.item("minecraft:coal") + ',fluid_amount:500L,fluid_template:' + template)
+    liquid_power = 20 * (64 if server.compat and server.version == "21" else 350)
+    server.energy("68 100 4", str(liquid_power), "Bio generates from lava with coal present")
+    server.verify('if data block 68 100 4 {stored_count:1L,stored_item:{id:"minecraft:coal"},fluid_amount:0L}',
+                  "Bio leaves furnace fuel untouched")
     if server.compat and server.version == "21":
         server.generator("76 100 4", "BIO", super_quantity, server.item("oritech:solid_biofuel"))
         server.energy("76 100 4", "204800", "Bio reads the Oritech recipe and configured output")
@@ -199,6 +210,31 @@ def exercise(server):
         server.command(f'setblock 84 100 4 {PYLON}{{upgrades:"super_upgrade,quantity_upgrade_1,'
                        'gspg:BIO:0:0:0:0:10:mekanism/hydrogen:-9223372036854775808"}')
         server.energy("84 100 4", "1..", "Bio burns Mekanism hydrogen")
+        if server.version == "21":
+            server.command("tick freeze")
+        server.command(f'setblock 80 100 8 {PYLON}{{energy:100000000,upgrades:"storage_upgrade_6,'
+                       'gspg:BIO:0:0:0:0:200000:mekanism/hydrogen:-9223372036854775808"}')
+        server.command(f'setblock 80 100 9 {PYLON}{{energy:100000000,work_direction:"north",'
+                       'upgrades:"insert_fluid_upgrade,storage_upgrade_1,gspg:BIO:0:0:0:0:0::-9223372036854775808"}')
+        if server.version == "21":
+            server.command("tick step 1")
+            server.verify('if data block 80 100 9 {upgrades:"insert_fluid_upgrade,storage_upgrade_1,'
+                          'gspg:BIO:0:0:0:0:1000:mekanism/hydrogen:-9223372036854775808"}',
+                          "Capacity I transfers exactly 1,000 mB of chemical per tick")
+            server.command("tick unfreeze")
+        server.verify('if data block 80 100 9 {upgrades:"insert_fluid_upgrade,storage_upgrade_1,'
+                      'gspg:BIO:0:0:0:0:64000:mekanism/hydrogen:-9223372036854775808"}',
+                      "Insert Fluids pulls chemicals up to the Capacity I limit", attempts=30)
+        server.verify('if data block 80 100 8 {upgrades:"storage_upgrade_6,'
+                      'gspg:BIO:0:0:0:0:136000:mekanism/hydrogen:-9223372036854775808"}',
+                      "chemical transfer conserves the remaining gas")
+        server.command(f'setblock 84 100 8 {PYLON}{{energy:100000000,work_direction:"south",'
+                       'upgrades:"extract_fluid_upgrade,storage_upgrade_1,'
+                       'gspg:BIO:0:0:0:0:64000:mekanism/hydrogen:-9223372036854775808"}')
+        server.generator("84 100 9", "BIO", extra=",energy:100000000")
+        server.verify('if data block 84 100 9 {upgrades:"gspg:BIO:0:0:0:0:32000:'
+                      'mekanism/hydrogen:-9223372036854775808"}',
+                      "Extract Fluids fills the default chemical tank", attempts=30)
     server.generator("92 100 4", "LIGHTNING", "super_upgrade,speed_upgrade_6,quantity_upgrade_6")
     server.command("weather thunder 30")
     server.energy("92 100 4", "35840000..", "Super Lightning forces a strike with Quantity VI during a storm")

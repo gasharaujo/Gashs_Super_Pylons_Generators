@@ -3,6 +3,8 @@ package net.gasharaujo.pylongenerators;
 import com.mojang.logging.LogUtils;
 import net.gasharaujo.superpylons.block.PylonBlockEntityBase;
 import net.minecraft.core.Direction;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.common.MinecraftForge;
@@ -47,6 +49,11 @@ final class MekanismRegistration {
             LogUtils.getLogger().warn("Mekanism gas support is unavailable", e);
             return false;
         }
+    }
+
+    static Object portAt(ServerLevel level, BlockPos pos, Direction side) {
+        BlockEntity entity = level.getBlockEntity(pos);
+        return entity == null || capability == null ? null : entity.getCapability(capability, side).orElse(null);
     }
 
     private static Object chemical(String name) {

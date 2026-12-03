@@ -1,0 +1,36 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "gash_super_pylons_generators:item/redstone_generator"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "gash_super_pylons_generators:item/slime_generator"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "gash_super_pylons_generators:item/solar_generator"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "gash_super_pylons_generators:item/magmatic_generator"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "gash_super_pylons_generators:item/coal_generator"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "gash_super_pylons_generators:item/bio_generator"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "gash_super_pylons_generators:item/lightning_generator"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "gash_super_pylons_generators:item/budding_generator"
+    }
+  ]
+}

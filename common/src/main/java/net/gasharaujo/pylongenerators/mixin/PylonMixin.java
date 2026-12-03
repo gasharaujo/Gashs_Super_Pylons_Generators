@@ -1,6 +1,7 @@
 package net.gasharaujo.pylongenerators.mixin;
 
 import java.util.EnumMap;
+import net.gasharaujo.pylongenerators.ChemicalTransfer;
 import net.gasharaujo.pylongenerators.Generation;
 import net.gasharaujo.pylongenerators.Generator;
 import net.gasharaujo.pylongenerators.GeneratorAccess;
@@ -9,6 +10,7 @@ import net.gasharaujo.pylongenerators.LightningGeneration;
 import net.gasharaujo.pylongenerators.GeneratorRules;
 import net.gasharaujo.superpylons.block.PylonBlockEntityBase;
 import net.gasharaujo.superpylons.block.PylonUpgrade;
+import net.gasharaujo.superpylons.block.PylonWire;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -74,6 +76,12 @@ abstract class PylonMixin implements GeneratorAccess {
     @Inject(method = "install", at = @At("HEAD"), cancellable = true)
     private void gspg$conflictingUpgrade(Player player, ItemStack stack, PylonUpgrade next, CallbackInfo callback) {
         if (gspg$state.kind == null) return;
+        if (next.slot() == PylonUpgrade.Slot.STORAGE && gspg$state.chemicalAmount > 0 &&
+            gspg$state.chemicalAmount > ChemicalTransfer.capacity(next)) {
+            notifyPlayer(player, Component.translatable("message.gash_super_pylons.storage_over_capacity"));
+            callback.cancel();
+            return;
+        }
         if (next.slot() == PylonUpgrade.Slot.GENERATOR || next == PylonUpgrade.VOID) {
             gspg$message(player, next == PylonUpgrade.VOID ? "incompatible" : "occupied");
             callback.cancel();
@@ -82,6 +90,7 @@ abstract class PylonMixin implements GeneratorAccess {
 
     @Inject(method = "applyUpgradeSetup", at = @At("HEAD"), cancellable = true)
     private void gspg$conflictingSetup(Player player, String upgrades, CallbackInfo callback) {
+        PylonUpgrade storage = null;
         for (String id : upgrades.split(",")) {
             if (GeneratorState.isGeneratorToken(id)) {
                 if (gspg$state.kind == null || !id.startsWith("gspg:" + gspg$state.kind.name() + ":")) {
@@ -92,16 +101,35 @@ abstract class PylonMixin implements GeneratorAccess {
             }
             if (gspg$state.kind == null) continue;
             PylonUpgrade next = PylonUpgrade.byId(id);
+            if (next != null && next.slot() == PylonUpgrade.Slot.STORAGE) storage = next;
             if (next != null && (next.slot() == PylonUpgrade.Slot.GENERATOR || next == PylonUpgrade.VOID)) {
                 gspg$message(player, "incompatible");
                 callback.cancel();
                 return;
             }
         }
+        if (gspg$state.chemicalAmount > 0 && this.upgrades.get(PylonUpgrade.Slot.STORAGE) != storage &&
+            gspg$state.chemicalAmount > ChemicalTransfer.capacity(storage)) {
+            notifyPlayer(player, Component.translatable("message.gash_super_pylons.storage_over_capacity"));
+            callback.cancel();
+        }
+    }
+
+    @Inject(method = "moveToPylon", at = @At("RETURN"), cancellable = true)
+    private void gspg$moveChemicalBetweenPylons(ServerLevel level, PylonWire.Type type, PylonBlockEntityBase target,
+                                                long limit, CallbackInfoReturnable<Long> callback) {
+        if (type != PylonWire.Type.FLUID) return;
+        long moved = callback.getReturnValueJ();
+        if (limit > moved) callback.setReturnValue(moved + ChemicalTransfer.between(gspg$self(), target, limit - moved));
     }
 
     @Inject(method = "upgradeRemovalBlocker", at = @At("HEAD"), cancellable = true)
     private void gspg$allowRemovingEnergy(PylonUpgrade upgrade, CallbackInfoReturnable<String> callback) {
+        if (upgrade.slot() == PylonUpgrade.Slot.STORAGE && gspg$state.chemicalAmount > 0 &&
+            gspg$state.chemicalAmount > ChemicalTransfer.capacity(null)) {
+            callback.setReturnValue("storage_over_capacity");
+            return;
+        }
         if (gspg$state.kind != null && upgrade.isEnergy() &&
             gspg$self().getEnergy() <= gspg$state.kind.buffer.value()) callback.setReturnValue(null);
     }
@@ -113,7 +141,7 @@ abstract class PylonMixin implements GeneratorAccess {
         callback.setReturnValue(true);
         var pylon = gspg$self();
         if (!(pylon.getLevel() instanceof ServerLevel server)) return;
-        if (pylon.getEnergy() > 0 || kind.hasTank() && pylon.getFluidAmount() > 0 || gspg$state.hasFuel()) {
+        if (pylon.getEnergy() > 0 || pylon.getFluidAmount() > 0 || gspg$state.hasFuel()) {
             gspg$message(player, "drain");
             return;
         }
@@ -191,7 +219,9 @@ abstract class PylonMixin implements GeneratorAccess {
     @Redirect(method = "dropContents", at = @At(value = "INVOKE",
         target = "Lnet/gasharaujo/superpylons/block/PylonBlockEntityBase;clearFluid()V"))
     private void gspg$packFuelTank(PylonBlockEntityBase pylon) {
-        if (gspg$state.kind == null || !gspg$state.kind.hasTank()) clearFluid();
+        Generator generator = gspg$state.kind;
+        if (generator != null && (generator.hasTank() || generator == Generator.COAL && pylon.getFluidAmount() > 0)) return;
+        clearFluid();
     }
 
     @Inject(method = "dropContents", at = @At("HEAD"))

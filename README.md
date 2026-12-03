@@ -9,11 +9,11 @@ Addon de **Gasharaujo** para [Gash's Super Pylons](https://github.com/gasharaujo
 | Solar | 35 FE/t | Coluna acima livre como a de um beacon, inclusive através de bedrock | Energy II + sensor de luz solar |
 | Magmático | 60 FE/t | 500 mB de lava por segundo | Energy II + dois baldes de lava |
 | Carvão | 60 FE/t | Combustível de fornalha | Energy I + fornalha |
-| Bio | Conforme o combustível | Combustível de fornalha, líquidos combustíveis e químicos de Mekanism | Energy IV + Biogerador do Oritech ou Gas-Burning Generator do Mekanism Generators |
+| Bio | Conforme o combustível | Combustíveis do Oritech, líquidos compatíveis e químicos de Mekanism | Energy IV + Biogerador do Oritech ou Gas-Burning Generator do Mekanism Generators |
 | Raios | 40.000 FE por raio | Atrai raios naturais quando exposto | Energy IV + para-raios |
 | Brotamento | 1.000 FE por crescimento | Intercepta o crescimento em direção ao pylon | Energy IV + bloco de ametista |
 
-Use o gerador na mão sobre o pylon para instalar. O buffer inicial corresponde ao nível de Energy da receita. Um upgrade Energy acima desse nível amplia o buffer. O Magmático e o Carvão restringem o tanque à lava. O Bio também recebe líquidos combustíveis compatíveis e tem um tanque separado para químicos de Mekanism.
+Use o gerador na mão sobre o pylon para instalar. O buffer inicial corresponde ao nível de Energy da receita. Um upgrade Energy acima desse nível amplia o buffer. O Magmático tem um tanque exclusivo para lava. O Bio recebe líquidos compatíveis e tem um tanque separado para químicos de Mekanism. Para químicos, Capacity define o volume e a taxa de transferência, e os upgrades de Inserir ou Extrair Líquidos operam na face de trabalho. Os fios de líquidos transferem químicos entre pylons com Bio.
 
 Quantity multiplica a produção e o consumo. Speed multiplica a produção por `nível + 1` e o consumo por `1 + 1,2 × nível`. Super dobra a produção sem combustível. Nos geradores com combustível, Super sozinho dobra a produção e muda o coeficiente de Speed no consumo para `0,8`. Super com Quantity converte as reservas de combustível imediatamente até preencher o buffer, preservando o que ainda pode ser queimado.
 

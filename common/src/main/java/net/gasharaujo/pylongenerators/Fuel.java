@@ -19,10 +19,7 @@ record Fuel(long units, int power, int batch) {
             case SLIME -> stack.is(Items.SLIME_BALL) ? ticks(320, 60) :
                 stack.is(Items.SLIME_BLOCK) ? ticks(2880, 60) : null;
             case COAL -> furnace(level, pylon, stack, kind.power);
-            case BIO -> {
-                Fuel bio = Platform.bioItem(level, stack);
-                yield bio != null ? bio : furnace(level, pylon, stack, Platform.bioRate());
-            }
+            case BIO -> Platform.bioItem(level, stack);
             default -> null;
         };
     }

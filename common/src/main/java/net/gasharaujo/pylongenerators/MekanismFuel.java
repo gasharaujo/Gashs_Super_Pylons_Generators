@@ -3,6 +3,7 @@ package net.gasharaujo.pylongenerators;
 import com.mojang.logging.LogUtils;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
+import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
 import java.util.function.Function;
 import net.gasharaujo.superpylons.block.PylonBlockEntityBase;
@@ -19,11 +20,17 @@ final class MekanismFuel {
         Class<?> chemical = Class.forName(prefix + (forge ? "gas.Gas" : "Chemical"));
         Class<?> fuel = Class.forName(prefix + (forge ? "gas.attribute.GasAttributes$Fuel" : "attribute.ChemicalAttributes$Fuel"));
         Class<?> provider = forge ? Class.forName("mekanism.api.providers.IGasProvider") : chemical;
+        Class<?> action = Class.forName("mekanism.api.Action");
         Method energy = fuel.getMethod("getEnergyPerTick");
+        Method extract = handler.getMethod("extractChemical", long.class, action);
+        Method insert = java.util.Arrays.stream(handler.getMethods())
+            .filter(method -> method.getName().equals("insertChemical") && method.getParameterCount() == 2)
+            .findFirst().orElseThrow(NoSuchMethodException::new);
         api = new Api(handler, stack.getField("EMPTY").get(null), stack.getConstructor(provider, long.class),
             stack.getMethod("isEmpty"), stack.getMethod("getAmount"), stack.getMethod(forge ? "getType" : "getChemical"),
             chemical.getMethod("get", Class.class), fuel, fuel.getMethod("getBurnTicks"), energy,
-            forge ? energy.getReturnType().getMethod("doubleValue") : null, resolve);
+            forge ? energy.getReturnType().getMethod("doubleValue") : null,
+            insert, extract, action.getField("EXECUTE").get(null), action.getField("SIMULATE").get(null), resolve);
         return handler;
     }
 
@@ -59,32 +66,36 @@ final class MekanismFuel {
                     case "isValid" -> active && (int) arguments[0] == 0 &&
                         profile(bindings.stackType.invoke(arguments[1])) != null;
                     case "insertChemical" -> {
-                        if (method.isDefault() && arguments.length != 3) yield java.lang.reflect.InvocationHandler.invokeDefault(proxy, method, arguments);
+                        if (method.isDefault() && arguments.length != 3) yield InvocationHandler.invokeDefault(proxy, method, arguments);
                         Object input = arguments[1];
                         if (!active || (int) arguments[0] != 0 || !Platform.isServer(pylon) ||
                             (boolean) bindings.stackEmpty.invoke(input)) yield input;
                         yield insert(pylon, state, input, ((Enum<?>) arguments[2]).name().equals("EXECUTE"));
                     }
                     case "extractChemical" -> {
-                        if (method.isDefault() && arguments.length != 3) yield java.lang.reflect.InvocationHandler.invokeDefault(proxy, method, arguments);
+                        if (method.isDefault() && arguments.length != 3) yield InvocationHandler.invokeDefault(proxy, method, arguments);
                         if (!active || (int) arguments[0] != 0 || !Platform.isServer(pylon)) yield bindings.empty;
-                        long drained = Math.min(state.chemicalAmount, Math.max(0, (long) arguments[1]));
+                        long tick = pylon.getLevel().getGameTime();
+                        long requested = Math.max(0, (long) arguments[1]);
+                        long allowed = state.chemicalBudget(false, tick, ChemicalTransfer.rate(pylon));
+                        long drained = Math.min(Math.min(allowed, state.chemicalAmount), requested);
                         Object chemical = bindings.resolve.apply(state.chemical);
                         if (drained == 0 || chemical == null) yield bindings.empty;
                         if (((Enum<?>) arguments[2]).name().equals("EXECUTE")) {
                             state.chemicalAmount -= drained;
+                            state.recordChemicalTransfer(false, tick, drained);
                             if (state.chemicalAmount == 0) state.chemical = "";
                             pylon.setChanged();
                         }
                         yield bindings.stackConstructor.newInstance(chemical, drained);
                     }
-                    default -> method.isDefault() ? java.lang.reflect.InvocationHandler.invokeDefault(proxy, method, arguments) : null;
+                    default -> method.isDefault() ? InvocationHandler.invokeDefault(proxy, method, arguments) : null;
                 };
             });
     }
 
     private static long capacity(PylonBlockEntityBase pylon) {
-        return Math.max(0, Math.min(32_000, pylon.getFluidCapacity()));
+        return Math.max(0, pylon.getFluidCapacity());
     }
 
     private static Object stored(GeneratorState state) throws ReflectiveOperationException {
@@ -101,17 +112,42 @@ final class MekanismFuel {
         Fuel fuel = profile(chemical);
         if (fuel == null) return input;
         long amount = (long) api.stackAmount.invoke(input);
-        long accepted = Math.min(amount, capacity(pylon) - state.chemicalAmount);
+        long tick = pylon.getLevel().getGameTime();
+        long allowed = state.chemicalBudget(true, tick, ChemicalTransfer.rate(pylon));
+        long accepted = Math.min(Math.min(allowed, amount), capacity(pylon) - state.chemicalAmount);
         if (accepted <= 0) return input;
         if (execute) {
             state.chemical = id;
             state.chemicalAmount += accepted;
+            state.recordChemicalTransfer(true, tick, accepted);
             state.chemicalFuelId = id;
             state.chemicalFuelTicks = (int) (fuel.units() / Fuel.TICK);
             state.chemicalFuelPower = fuel.power();
             pylon.setChanged();
         }
         return accepted == amount ? api.empty : api.stackConstructor.newInstance(chemical, amount - accepted);
+    }
+
+    static long move(Object source, Object target, long limit) {
+        if (source == null || target == null || limit <= 0) return 0;
+        try {
+            Object offered = api.extract.invoke(source, limit, api.simulate);
+            long available = (long) api.stackAmount.invoke(offered);
+            if (available == 0) return 0;
+            Object rejected = api.insert.invoke(target, offered, api.simulate);
+            long accepted = available - (long) api.stackAmount.invoke(rejected);
+            if (accepted <= 0) return 0;
+            Object extracted = api.extract.invoke(source, accepted, api.execute);
+            long drained = (long) api.stackAmount.invoke(extracted);
+            if (drained == 0) return 0;
+            Object remainder = api.insert.invoke(target, extracted, api.execute);
+            long left = (long) api.stackAmount.invoke(remainder);
+            if (left > 0) api.insert.invoke(source, remainder, api.execute);
+            return drained - left;
+        } catch (ReflectiveOperationException e) {
+            LogUtils.getLogger().debug("Cannot transfer Mekanism chemical fuel", e);
+            return 0;
+        }
     }
 
     private static Fuel profile(Object chemical) {
@@ -133,5 +169,6 @@ final class MekanismFuel {
 
     private record Api(Class<?> handler, Object empty, Constructor<?> stackConstructor, Method stackEmpty,
                        Method stackAmount, Method stackType, Method attribute, Class<?> fuelClass, Method burnTicks,
-                       Method power, Method toDouble, Function<String, Object> resolve) {}
+                       Method power, Method toDouble, Method insert, Method extract, Object execute, Object simulate,
+                       Function<String, Object> resolve) {}
 }
