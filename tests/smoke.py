@@ -28,7 +28,7 @@ VERSIONS = {
 
 
 class Server:
-    def __init__(self, version, compat=False):
+    def __init__(self, version, compat=False, use_installed=False):
         self.version = version
         self.compat = compat
         java, module, distribution, port = VERSIONS[version]
@@ -57,7 +57,8 @@ class Server:
         shutil.copyfile(base_jars[0], mods / base_jars[0].name)
         for integration in installed.glob(f"gash_super_pylons_integrations-{module}-*.jar"):
             shutil.copyfile(integration, mods / integration.name)
-        addon = ROOT / module / "build/libs" / f"{MOD}-{module}-{ADDON_VERSION}.jar"
+        addon_dir = installed if use_installed else ROOT / module / "build/libs"
+        addon = addon_dir / f"{MOD}-{module}-{ADDON_VERSION}.jar"
         shutil.copyfile(addon, mods / addon.name)
         if compat:
             names = ["Mekanism-1.*.jar"]
@@ -208,7 +209,7 @@ def exercise(server):
                      server.item("minecraft:redstone") + ",energy:1000000")
     server.energy("108 100 4", "1012800", "Energy II increases the default generator buffer")
     server.command("reload")
-    assert server.wait("Loaded .* recipes", 30), server.root
+    assert server.wait(r"Loaded (?:.* recipes|.* recipe priority overrides)", 30), server.root
     log = (server.root / "validation.log").read_text(encoding="utf-8")
     assert "Parsing error loading recipe gash_super_pylons_generators:" not in log
     assert "Mekanism chemical support is unavailable" not in log
@@ -220,8 +221,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("version", choices=VERSIONS)
     parser.add_argument("--compat", action="store_true")
+    parser.add_argument("--installed", action="store_true", help="Copy the addon JAR from the instance mods directory")
     args = parser.parse_args()
-    test = Server(args.version, args.compat)
+    test = Server(args.version, args.compat, args.installed)
     try:
         exercise(test)
     finally:
