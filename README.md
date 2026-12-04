@@ -11,13 +11,13 @@ Addon de **Gasharaujo** para [Gash's Super Pylons](https://github.com/gasharaujo
 | Carvão | 60 FE/t | Combustível de fornalha | Energy I + fornalha |
 | Bio | Conforme o combustível | Itens do Biogerador do Oritech e químicos do Gas-Burning Generator do Mekanism | Energy IV + Biogerador do Oritech ou Gas-Burning Generator do Mekanism Generators |
 | Raios | 40.000 FE por raio | Atrai raios naturais quando exposto | Energy IV + para-raios |
-| Brotamento | 1.000 FE por crescimento | Intercepta o crescimento em direção ao pylon | Energy IV + bloco de ametista |
+| Brotamento | 1.000 FE por crescimento | Intercepta o crescimento vindo de blocos de brotamento em qualquer face adjacente | Energy IV + bloco de ametista |
 
 Use o gerador na mão sobre o pylon para instalar. O buffer inicial corresponde ao nível de Energy da receita. Um upgrade Energy acima desse nível amplia o buffer. O Magmático tem um tanque exclusivo para lava. O tanque do Bio recebe químicos que o Gas-Burning Generator aceita. Para químicos, Capacity define o volume e a taxa de transferência, e os upgrades de Inserir ou Extrair Líquidos operam na face de trabalho. Os fios de líquidos transferem químicos entre pylons com Bio.
 
 Quantity multiplica a produção e o consumo. Speed multiplica a produção por `nível + 1` e o consumo por `1 + 1,2 × nível`. Super dobra a produção sem combustível. Nos geradores com combustível, Super sozinho dobra a produção e muda o coeficiente de Speed no consumo para `0,8`. Super com Quantity converte as reservas de combustível imediatamente até preencher o buffer, preservando o que ainda pode ser queimado.
 
-Com Super, o Gerador de Raios faz uma tentativa conforme o intervalo do Speed, com 25% em céu limpo, 50% na chuva e 100% na tempestade. Quantity divide o intervalo pelo nível mais um. No nível VI, o intervalo usa segundos. No Gerador de Brotamento, Super usa Speed e Quantity para rodar tentativas adicionais no bloco voltado para o pylon. O pacote pode acrescentar blocos compatíveis à tag `gash_super_pylons_generators:budding_blocks`.
+Com Super, o Gerador de Raios faz uma tentativa conforme o intervalo do Speed, com 25% em céu limpo, 50% na chuva e 100% na tempestade. Quantity divide o intervalo pelo nível mais um. No nível VI, o intervalo usa segundos. No Gerador de Brotamento, Super usa Speed e Quantity para rodar tentativas adicionais, distribuídas entre os blocos de brotamento adjacentes. O pacote pode acrescentar blocos compatíveis à tag `gash_super_pylons_generators:budding_blocks`.
 
 O painel de inspeção mostra o combustível já carregado como tempo de queima ou energia no modo Super com Quantity, junto com o volume restante nos tanques.
 

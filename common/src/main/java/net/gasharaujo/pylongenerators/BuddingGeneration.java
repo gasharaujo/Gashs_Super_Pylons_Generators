@@ -1,8 +1,11 @@
 package net.gasharaujo.pylongenerators;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 import net.gasharaujo.superpylons.block.PylonBlockEntityBase;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -11,6 +14,7 @@ import net.minecraft.world.level.block.BuddingAmethystBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class BuddingGeneration {
+    private static final Direction[] FACES = Direction.values();
     private static final ThreadLocal<ArrayDeque<Tick>> TICKS = new ThreadLocal<>();
 
     private BuddingGeneration() {}
@@ -18,12 +22,19 @@ public final class BuddingGeneration {
     static void tick(PylonBlockEntityBase pylon, ServerLevel level, Modifiers mods) {
         if (!mods.enhanced() || Generation.room(pylon) <= 0) return;
         if (Math.floorMod(level.getGameTime(), mods.interval()) != Math.floorMod(pylon.getBlockPos().hashCode(), mods.interval())) return;
-        BlockPos source = pylon.getBlockPos().relative(pylon.workDirection());
-        if (!level.hasChunkAt(source)) return;
-        BlockState state = level.getBlockState(source);
-        if (!budding(state)) return;
+        List<BlockPos> sources = new ArrayList<>(FACES.length);
+        for (Direction face : FACES) {
+            BlockPos source = pylon.getBlockPos().relative(face);
+            if (level.hasChunkAt(source) && budding(level.getBlockState(source))) sources.add(source);
+        }
+        if (sources.isEmpty()) return;
+        // Share the extra tick budget across adjacent budding blocks.
+        int first = Math.floorMod(level.getGameTime() / mods.interval(), sources.size());
         for (int i = 0; i < mods.quantity(); i++) {
-            if (Generation.room(pylon) <= 0 || level.getBlockState(source) != state) return;
+            if (Generation.room(pylon) <= 0) return;
+            BlockPos source = sources.get((first + i) % sources.size());
+            BlockState state = level.getBlockState(source);
+            if (!budding(state)) continue;
             if (state.isRandomlyTicking()) state.randomTick(level, source, level.getRandom());
             else state.tick(level, source, level.getRandom());
         }
@@ -36,17 +47,18 @@ public final class BuddingGeneration {
 
     public static void enter(BlockState state, ServerLevel level, BlockPos source) {
         ArrayDeque<Tick> ticks = TICKS.get();
-        if (ticks == null && !budding(state)) return;
+        boolean isBudding = budding(state);
+        if (ticks == null && !isBudding) return;
         if (ticks == null) {
             ticks = new ArrayDeque<>();
             TICKS.set(ticks);
         }
         Tick tick = new Tick(level, source.immutable());
-        if (budding(state)) {
-            for (var direction : net.minecraft.core.Direction.values()) {
+        if (isBudding) {
+            for (Direction direction : FACES) {
                 BlockPos pos = source.relative(direction);
                 if (level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof PylonBlockEntityBase pylon &&
-                    GeneratorAccess.generator(pylon) == Generator.BUDDING && pylon.workDirection() == direction.getOpposite()) {
+                    GeneratorAccess.generator(pylon) == Generator.BUDDING) {
                     tick.pylons.add(pylon);
                 }
             }
@@ -90,7 +102,7 @@ public final class BuddingGeneration {
         return null;
     }
 
-    private record Tick(ServerLevel level, BlockPos source, java.util.List<PylonBlockEntityBase> pylons) {
-        Tick(ServerLevel level, BlockPos source) { this(level, source, new java.util.ArrayList<>(2)); }
+    private record Tick(ServerLevel level, BlockPos source, List<PylonBlockEntityBase> pylons) {
+        Tick(ServerLevel level, BlockPos source) { this(level, source, new ArrayList<>(2)); }
     }
 }
