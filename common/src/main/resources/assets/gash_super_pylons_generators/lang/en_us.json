@@ -19,5 +19,10 @@
   "tooltip.gash_super_pylons_generators.coal_generator": "60 FE/t · Furnace fuel",
   "tooltip.gash_super_pylons_generators.bio_generator": "Oritech fuels and compatible liquids or chemicals",
   "tooltip.gash_super_pylons_generators.lightning_generator": "40,000 FE per lightning strike",
-  "tooltip.gash_super_pylons_generators.budding_generator": "1,000 FE per intercepted growth"
+  "tooltip.gash_super_pylons_generators.budding_generator": "1,000 FE per intercepted growth",
+  "tooltip.gash_super_pylons_generators.fuel_remaining": "Fuel remaining: %s",
+  "tooltip.gash_super_pylons_generators.fuel_time": "%s s",
+  "tooltip.gash_super_pylons_generators.fuel_energy": "%s FE",
+  "tooltip.gash_super_pylons_generators.fuel_liquid": "%s mB %s",
+  "tooltip.gash_super_pylons_generators.fuel_chemical": "%s mB of chemical"
 }

@@ -1,6 +1,7 @@
 package net.gasharaujo.pylongenerators.mixin;
 
 import java.util.function.Consumer;
+import net.gasharaujo.pylongenerators.FuelRemaining;
 import net.gasharaujo.pylongenerators.GeneratorAccess;
 import net.gasharaujo.superpylons.block.PylonBlockEntityBase;
 import net.minecraft.ChatFormatting;
@@ -20,5 +21,6 @@ abstract class PylonTooltipMixin {
             lines.accept(Component.translatable("tooltip.gash_super_pylons.upgrades"));
         }
         lines.accept(Component.translatable("item.gash_super_pylons_generators." + generator.id()).withStyle(ChatFormatting.BLUE));
+        if (generator.burnsFuel) lines.accept(FuelRemaining.tooltip(pylon));
     }
 }

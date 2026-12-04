@@ -1,6 +1,6 @@
 import java.nio.file.Files
 
-version = '1.0.3'
+version = '1.0.4'
 group = 'net.gasharaujo.pylongenerators'
 base.archivesName = "gash_super_pylons_generators-${loaderName}-${minecraftVersion}"
 def targetJava = javaVersion.toInteger()

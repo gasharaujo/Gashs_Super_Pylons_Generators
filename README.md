@@ -7,17 +7,19 @@ Addon de **Gasharaujo** para [Gash's Super Pylons](https://github.com/gasharaujo
 | Redstone | 80 FE/t | Uma redstone a cada 8 s | Energy I + bloco de redstone |
 | Slime | 60 FE/t | Uma bola de slime a cada 16 s | Energy I + bloco de slime |
 | Solar | 35 FE/t | Coluna acima livre como a de um beacon, inclusive através de bedrock | Energy II + sensor de luz solar |
-| Magmático | 60 FE/t | 500 mB de lava por segundo | Energy II + dois baldes de lava |
+| Magmático | 60 FE/t | 50 mB de lava por segundo | Energy II + dois baldes de lava |
 | Carvão | 60 FE/t | Combustível de fornalha | Energy I + fornalha |
 | Bio | Conforme o combustível | Combustíveis do Oritech, líquidos compatíveis e químicos de Mekanism | Energy IV + Biogerador do Oritech ou Gas-Burning Generator do Mekanism Generators |
 | Raios | 40.000 FE por raio | Atrai raios naturais quando exposto | Energy IV + para-raios |
 | Brotamento | 1.000 FE por crescimento | Intercepta o crescimento em direção ao pylon | Energy IV + bloco de ametista |
 
-Use o gerador na mão sobre o pylon para instalar. O buffer inicial corresponde ao nível de Energy da receita. Um upgrade Energy acima desse nível amplia o buffer. O Magmático tem um tanque exclusivo para lava. O Bio recebe líquidos compatíveis e tem um tanque separado para químicos de Mekanism. Para químicos, Capacity define o volume e a taxa de transferência, e os upgrades de Inserir ou Extrair Líquidos operam na face de trabalho. Os fios de líquidos transferem químicos entre pylons com Bio.
+Use o gerador na mão sobre o pylon para instalar. O buffer inicial corresponde ao nível de Energy da receita. Um upgrade Energy acima desse nível amplia o buffer. O Magmático tem um tanque exclusivo para lava. O Bio recebe líquidos compatíveis e tem um tanque separado para químicos de Mekanism. Para químicos, Capacity define o volume e a taxa de transferência, e os upgrades de Inserir ou Extrair Líquidos operam na face de trabalho. Os fios de líquidos transferem químicos entre pylons com Bio. A lava do Bio também usa a taxa base de 50 mB por segundo.
 
 Quantity multiplica a produção e o consumo. Speed multiplica a produção por `nível + 1` e o consumo por `1 + 1,2 × nível`. Super dobra a produção sem combustível. Nos geradores com combustível, Super sozinho dobra a produção e muda o coeficiente de Speed no consumo para `0,8`. Super com Quantity converte as reservas de combustível imediatamente até preencher o buffer, preservando o que ainda pode ser queimado.
 
 Com Super, o Gerador de Raios faz uma tentativa conforme o intervalo do Speed, com 25% em céu limpo, 50% na chuva e 100% na tempestade. Quantity divide o intervalo pelo nível mais um. No nível VI, o intervalo usa segundos. No Gerador de Brotamento, Super usa Speed e Quantity para rodar tentativas adicionais no bloco voltado para o pylon. O pacote pode acrescentar blocos compatíveis à tag `gash_super_pylons_generators:budding_blocks` e fluidos à tag `gash_super_pylons_generators:bio_fuels`.
+
+O painel de inspeção mostra o combustível já carregado como tempo de queima ou energia no modo Super com Quantity, junto com o volume restante nos tanques.
 
 Oritech, Mekanism e Mekanism Generators são opcionais. A receita do Bio aparece quando uma das duas máquinas está registrada. O Bio usa as receitas e a configuração do Oritech para os combustíveis reconhecidos no NeoForge 1.21.1. A versão Forge 1.20.1 usa a API de gases do Mekanism. A NeoForge 1.21.1 usa sua API de químicos.
 

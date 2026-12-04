@@ -9,7 +9,7 @@ import net.minecraft.world.level.material.Fluids;
 
 record Fuel(long units, int power, int batch) {
     static final int TICK = 125;
-    static final int LAVA_MB = 5;
+    static final int LAVA_MB = 50;
 
     static Fuel item(Generator kind, ServerLevel level, PylonBlockEntityBase pylon, ItemStack stack) {
         if (stack.isEmpty()) return null;

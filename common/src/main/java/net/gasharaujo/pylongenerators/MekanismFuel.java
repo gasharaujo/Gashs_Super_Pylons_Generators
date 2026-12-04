@@ -85,7 +85,7 @@ final class MekanismFuel {
                             state.chemicalAmount -= drained;
                             state.recordChemicalTransfer(false, tick, drained);
                             if (state.chemicalAmount == 0) state.chemical = "";
-                            pylon.setChanged();
+                            GeneratorAccess.of(pylon).gspg$sync();
                         }
                         yield bindings.stackConstructor.newInstance(chemical, drained);
                     }
@@ -123,7 +123,7 @@ final class MekanismFuel {
             state.chemicalFuelId = id;
             state.chemicalFuelTicks = (int) (fuel.units() / Fuel.TICK);
             state.chemicalFuelPower = fuel.power();
-            pylon.setChanged();
+            GeneratorAccess.of(pylon).gspg$sync();
         }
         return accepted == amount ? api.empty : api.stackConstructor.newInstance(chemical, amount - accepted);
     }

@@ -19,5 +19,10 @@
   "tooltip.gash_super_pylons_generators.coal_generator": "60 FE/t · Combustível de fornalha",
   "tooltip.gash_super_pylons_generators.bio_generator": "Combustíveis do Oritech e líquidos ou químicos compatíveis",
   "tooltip.gash_super_pylons_generators.lightning_generator": "40.000 FE por raio",
-  "tooltip.gash_super_pylons_generators.budding_generator": "1.000 FE por crescimento interceptado"
+  "tooltip.gash_super_pylons_generators.budding_generator": "1.000 FE por crescimento interceptado",
+  "tooltip.gash_super_pylons_generators.fuel_remaining": "Combustível restante: %s",
+  "tooltip.gash_super_pylons_generators.fuel_time": "%s s",
+  "tooltip.gash_super_pylons_generators.fuel_energy": "%s FE",
+  "tooltip.gash_super_pylons_generators.fuel_liquid": "%s mB de %s",
+  "tooltip.gash_super_pylons_generators.fuel_chemical": "%s mB de químico"
 }

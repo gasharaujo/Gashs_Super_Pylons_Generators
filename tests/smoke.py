@@ -14,7 +14,7 @@ INSTANCES = Path.home() / "curseforge/minecraft/Instances"
 SERVERS = ROOT.parent / "Gash's Dedicated on Lan/verification-work"
 PYLONS = ROOT.parent / "Gash's Super Pylons"
 MOD = "gash_super_pylons_generators"
-ADDON_VERSION = "1.0.3"
+ADDON_VERSION = "1.0.4"
 PYLON = "gash_super_pylons:super_pylon"
 JDK17 = next(Path.home().glob(".gradle/jdks/*/bin/java.exe"))
 JDK21 = Path("C:/Program Files/Microsoft/jdk-21.0.12.8-hotspot/bin/java.exe")
@@ -194,12 +194,19 @@ def exercise(server):
     server.verify(f"if block 52 100 4 {PYLON}", "budding did not replace pylon")
     server.verify("if data block 30 100 6 {fluid_amount:0L} if data block 30 100 7 {fluid_amount:500L}",
                   "Coal generator does not provide a tank for liquid transfers")
+    if server.version == "21":
+        server.command("tick freeze")
+        server.generator("59 100 3", "MAGMATIC", extra=',fluid_amount:500L,fluid_template:' + template)
+        server.command("tick step 20")
+        server.verify("if data block 59 100 3 {fluid_amount:450L,energy:1200}",
+                      "Magmatic consumes 50 mB in 20 ticks while generating 60 FE/t")
+        server.command("tick unfreeze")
     server.generator("60 100 4", "MAGMATIC", super_quantity, ',fluid_amount:500L,fluid_template:' + template)
-    server.energy("60 100 4", "1200", "500 mB of lava gives 20 ticks of magmatic power")
+    server.energy("60 100 4", "12000", "500 mB of lava gives 200 ticks of magmatic power")
     server.verify("if data block 60 100 4 {fluid_amount:0L}", "magmatic consumed the lava")
     server.generator("68 100 4", "BIO", super_quantity,
                      server.item("minecraft:coal") + ',fluid_amount:500L,fluid_template:' + template)
-    liquid_power = 20 * (64 if server.compat and server.version == "21" else 350)
+    liquid_power = 200 * (64 if server.compat and server.version == "21" else 350)
     server.energy("68 100 4", str(liquid_power), "Bio generates from lava with coal present")
     server.verify('if data block 68 100 4 {stored_count:1L,stored_item:{id:"minecraft:coal"},fluid_amount:0L}',
                   "Bio leaves furnace fuel untouched")
