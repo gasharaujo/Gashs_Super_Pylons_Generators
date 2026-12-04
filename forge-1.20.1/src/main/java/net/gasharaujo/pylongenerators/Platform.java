@@ -31,7 +31,6 @@ public final class Platform {
     static ResourceLocation id(String namespace, String path) { return new ResourceLocation(namespace, path); }
     static String chemicalId(Object chemical) { return MekanismRegistration.id(chemical); }
     static boolean isServer(PylonBlockEntityBase pylon) { return pylon.getLevel() instanceof ServerLevel; }
-    static double mekanismFePerJoule() { return 0.4; }
     static Item item(Generator kind) { return GeneratorsMod.ITEMS_BY_KIND.get(kind).get(); }
     public static IEnergyStorage energyPort(PylonBlockEntityBase pylon) {
         return ((SuperPylonBlockEntity) pylon).getEnergyHandler(null);
@@ -55,28 +54,21 @@ public final class Platform {
         return handler == null ? Fluids.EMPTY : handler.getFluidInTank(0).getFluid();
     }
 
-    static long useFluid(PylonBlockEntityBase pylon, long wanted, int batch) {
+    static long useFluid(PylonBlockEntityBase pylon, long wanted) {
         var handler = ((SuperPylonBlockEntity) pylon).getFluidHandler();
         if (handler == null || wanted <= 0) return 0;
         var resource = handler.getFluidInTank(0);
-        int amount = (int) Math.min(resource.getAmount() / batch, wanted) * batch;
+        int amount = (int) Math.min(resource.getAmount(), wanted);
         if (amount <= 0 || resource.isEmpty()) return 0;
         FluidStack request = resource.copy();
         request.setAmount(amount);
-        return handler.drain(request, IFluidHandler.FluidAction.EXECUTE).getAmount() / batch;
+        return handler.drain(request, IFluidHandler.FluidAction.EXECUTE).getAmount();
     }
 
     static int burnTime(ServerLevel level, PylonBlockEntityBase pylon, ItemStack stack) { return ForgeHooks.getBurnTime(stack, RecipeType.SMELTING); }
     static ItemStack fuelRemainder(ItemStack stack) { return stack.getCraftingRemainingItem(); }
 
-    static int bioRate() { return BioFallback.rate(); }
-    static Fuel bioItem(ServerLevel level, ItemStack item) { return BioFallback.item(level, item); }
-    static Fuel bioLiquid(ServerLevel level, Fluid fluid) { return BioFallback.liquid(level, fluid); }
-
-    public static boolean acceptsBioLiquid(PylonBlockEntityBase pylon, Fluid fluid) {
-        if (fluid == Fluids.EMPTY) return false;
-        return BioFallback.tagged(fluid) || pylon.getLevel() instanceof ServerLevel server && bioLiquid(server, fluid) != null;
-    }
+    static Fuel bioItem(ServerLevel level, ItemStack item) { return null; }
 
     static int topY(ServerLevel level) { return level.getMaxBuildHeight(); }
     static boolean blocksBeacon(ServerLevel level, BlockPos pos, BlockState state) { return state.getLightBlock(level, pos) >= 15; }

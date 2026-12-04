@@ -60,7 +60,13 @@ class Server:
         addon_dir = installed if use_installed else ROOT / module / "build/libs"
         addon = addon_dir / f"{MOD}-{module}-{ADDON_VERSION}.jar"
         shutil.copyfile(addon, mods / addon.name)
-        if compat:
+        if compat and version == "26.1.2":
+            fixtures = ROOT / ".local/oritech-26"
+            if not any(fixtures.glob("oritech-*.jar")):
+                raise RuntimeError(f"Copy Oritech and its dependencies into {fixtures}")
+            for jar in fixtures.glob("*.jar"):
+                shutil.copyfile(jar, mods / jar.name)
+        elif compat:
             names = ["Mekanism-1.*.jar"]
             if version == "21":
                 names += ["oritech-neoforge-*.jar", "architectury-*.jar", "geckolib-*.jar"]
@@ -206,17 +212,36 @@ def exercise(server):
     server.verify("if data block 60 100 4 {fluid_amount:0L}", "magmatic consumed the lava")
     server.generator("68 100 4", "BIO", super_quantity,
                      server.item("minecraft:coal") + ',fluid_amount:500L,fluid_template:' + template)
-    liquid_power = 200 * (64 if server.compat and server.version == "21" else 350)
-    server.energy("68 100 4", str(liquid_power), "Bio generates from lava with coal present")
-    server.verify('if data block 68 100 4 {stored_count:1L,stored_item:{id:"minecraft:coal"},fluid_amount:0L}',
-                  "Bio leaves furnace fuel untouched")
-    if server.compat and server.version == "21":
+    server.generator("69 100 6", "BIO")
+    server.generator("69 100 7", "MAGMATIC", "extract_fluid_upgrade",
+                     ',work_direction:"north",energy:10000000,fluid_amount:500L,fluid_template:' + template)
+    server.verify('if data block 68 100 4 {stored_count:1L,stored_item:{id:"minecraft:coal"},fluid_amount:500L}',
+                  "Bio preserves legacy lava and coal for extraction")
+    server.energy("68 100 4", "0", "Bio produces no energy from either legacy lava or coal")
+    server.verify("if data block 69 100 6 {fluid_amount:0L} if data block 69 100 7 {fluid_amount:500L}",
+                  "Bio rejects incoming lava")
+    if server.compat and server.version in ("21", "26.1.2"):
         server.generator("76 100 4", "BIO", super_quantity, server.item("oritech:solid_biofuel"))
-        server.energy("76 100 4", "204800", "Bio reads the Oritech recipe and configured output")
-    if server.compat:
+        oritech_rate = 64 if server.version == "21" else 128
+        server.energy("76 100 4", str(3200 * oritech_rate),
+                      f"Oritech solid biofuel gives 3,200 ticks at {oritech_rate} FE per tick")
+        liquid = template.replace("minecraft:lava", "oritech:still_biofuel")
+        server.generator("77 100 4", "BIO", super_quantity, ',fluid_amount:500L,fluid_template:' + liquid)
+        server.verify("if data block 77 100 4 {fluid_amount:500L}",
+                      "Bio retains legacy liquid biofuel for extraction")
+        server.energy("77 100 4", "0", "Bio produces no energy from the Oritech Fuel Generator's liquid biofuel")
+    if server.compat and server.version in ("20.1", "21"):
         server.command(f'setblock 84 100 4 {PYLON}{{upgrades:"super_upgrade,quantity_upgrade_1,'
                        'gspg:BIO:0:0:0:0:10:mekanism/hydrogen:-9223372036854775808"}')
-        server.energy("84 100 4", "1..", "Bio burns Mekanism hydrogen")
+        server.energy("84 100 4", "800" if server.version == "20.1" else "2000",
+                      "10 mB of hydrogen give the native Mekanism output for this loader")
+        if server.version == "21":
+            server.command(f'setblock 85 100 4 {PYLON}{{upgrades:"super_upgrade,quantity_upgrade_1,'
+                           'gspg:BIO:0:0:0:0:3:mekanism/ethene:-9223372036854775808"}')
+            server.energy("85 100 4", "84600", "3 mB of ethene give 3 times 40 ticks at 705 FE per tick")
+        server.command(f'setblock 86 100 8 {PYLON}{{energy:100000000,work_direction:"south",'
+                       'upgrades:"extract_fluid_upgrade,gspg:BIO:0:0:0:0:1000:mekanism/oxygen:-9223372036854775808"}')
+        server.generator("86 100 9", "BIO", extra=",energy:100000000")
         if server.version == "21":
             server.command("tick freeze")
         server.command(f'setblock 80 100 8 {PYLON}{{energy:100000000,upgrades:"storage_upgrade_6,'
@@ -242,6 +267,8 @@ def exercise(server):
         server.verify('if data block 84 100 9 {upgrades:"gspg:BIO:0:0:0:0:32000:'
                       'mekanism/hydrogen:-9223372036854775808"}',
                       "Extract Fluids fills the default chemical tank", attempts=30)
+        server.verify('if data block 86 100 9 {upgrades:"gspg:BIO:0:0:0:0:0::-9223372036854775808"}',
+                      "Bio rejects non-fuel Mekanism chemicals through the chemical port")
     server.generator("92 100 4", "LIGHTNING", "super_upgrade,speed_upgrade_6,quantity_upgrade_6")
     server.command("weather thunder 30")
     server.energy("92 100 4", "35840000..", "Super Lightning forces a strike with Quantity VI during a storm")

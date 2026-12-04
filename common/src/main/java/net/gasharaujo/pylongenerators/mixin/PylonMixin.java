@@ -57,12 +57,12 @@ abstract class PylonMixin implements GeneratorAccess {
         if (next == null) return;
         callback.setReturnValue(true);
         var pylon = gspg$self();
-        if (!(pylon.getLevel() instanceof ServerLevel server)) return;
+        if (!(pylon.getLevel() instanceof ServerLevel)) return;
         if (gspg$state.kind != null || pylon.getGenerator() != null) {
             gspg$message(player, "occupied");
             return;
         }
-        if (pylon.isVoid() || next.hasTank() && !GeneratorRules.acceptsExistingFluid(pylon, server, next)) {
+        if (pylon.isVoid() || next.hasTank() && !GeneratorRules.acceptsExistingFluid(pylon, next)) {
             gspg$message(player, "incompatible");
             return;
         }
@@ -197,7 +197,7 @@ abstract class PylonMixin implements GeneratorAccess {
     @Inject(method = "canFillFluid", at = @At("HEAD"), cancellable = true)
     private void gspg$fluids(Fluid fluid, CallbackInfoReturnable<Boolean> callback) {
         if (gspg$state.kind != null && gspg$state.kind.hasTank()) {
-            callback.setReturnValue(GeneratorRules.acceptsFluid(gspg$self(), gspg$state.kind, fluid));
+            callback.setReturnValue(GeneratorRules.acceptsFluid(gspg$state.kind, fluid));
         }
     }
 

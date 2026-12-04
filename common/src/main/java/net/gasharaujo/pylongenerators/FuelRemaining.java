@@ -18,7 +18,7 @@ public final class FuelRemaining {
         MutableComponent remaining;
         if (mods.burst()) {
             BigDecimal energy = BigDecimal.valueOf(state.fuel)
-                .multiply(BigDecimal.valueOf(mods.fuelPower(state.fuelPower)))
+                .multiply(mods.fuelPower(state.fuelPower))
                 .divide(BigDecimal.valueOf(mods.fuelCost()), 0, RoundingMode.DOWN);
             remaining = Component.translatable(KEY + "energy", energy.toPlainString());
         } else {
@@ -28,7 +28,7 @@ public final class FuelRemaining {
                 .stripTrailingZeros().toPlainString();
             remaining = Component.translatable(KEY + "time", seconds);
         }
-        if (state.kind.hasTank() && pylon.getFluidAmount() > 0) {
+        if (state.kind == Generator.MAGMATIC && pylon.getFluidAmount() > 0) {
             remaining.append(" | ").append(Component.translatable(KEY + "liquid",
                 pylon.getFluidAmount(), pylon.getFluidName()));
         }

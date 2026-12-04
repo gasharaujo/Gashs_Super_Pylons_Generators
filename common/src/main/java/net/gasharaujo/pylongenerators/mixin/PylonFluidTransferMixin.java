@@ -19,9 +19,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class PylonFluidTransferMixin {
     @Redirect(method = {"load", "m_142466_", "loadAdditional"}, at = @At(value = "INVOKE",
         target = "Lnet/gasharaujo/superpylons/block/SuperPylonBlockEntity;canFillFluid(Lnet/minecraft/world/level/material/Fluid;)Z"))
-    private boolean gspg$loadLegacyCoalLava(SuperPylonBlockEntity pylon, Fluid fluid) {
-        // Keep old saved lava recoverable through a separately installed tank upgrade.
-        return pylon.canFillFluid(fluid) || fluid == Fluids.LAVA && GeneratorAccess.generator(pylon) == Generator.COAL;
+    private boolean gspg$loadLegacyFluid(SuperPylonBlockEntity pylon, Fluid fluid) {
+        // Preserve old tank contents for extraction when loading an existing pylon.
+        var generator = GeneratorAccess.generator(pylon);
+        return pylon.canFillFluid(fluid) || generator == Generator.BIO && fluid != Fluids.EMPTY ||
+            generator == Generator.COAL && fluid == Fluids.LAVA;
     }
 
     @Inject(method = "transferAdjacentExternal", at = @At("RETURN"), cancellable = true)

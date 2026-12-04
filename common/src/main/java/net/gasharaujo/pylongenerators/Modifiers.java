@@ -1,5 +1,6 @@
 package net.gasharaujo.pylongenerators;
 
+import java.math.BigDecimal;
 import net.gasharaujo.superpylons.block.PylonUpgrade;
 
 public record Modifiers(int speed, int quantity, int quantityTier, int interval, boolean enhanced) {
@@ -13,7 +14,9 @@ public record Modifiers(int speed, int quantity, int quantityTier, int interval,
 
     public boolean burst() { return enhanced && quantityTier > 0; }
     public int fuelCost() { return 25 * (5 + (enhanced && !burst() ? 4 : 6) * speed); }
-    public int fuelPower(int base) { return base * (speed + 1) * (enhanced && !burst() ? 2 : 1); }
+    public BigDecimal fuelPower(BigDecimal base) {
+        return base.multiply(BigDecimal.valueOf((speed + 1) * (enhanced && !burst() ? 2 : 1)));
+    }
     public int passivePower(int base) { return base * (speed + 1) * quantity * (enhanced ? 2 : 1); }
     public int lightningPeriod() {
         return Math.max(1, interval * (quantityTier == 6 ? 20 : 1200) / (quantityTier + 1));

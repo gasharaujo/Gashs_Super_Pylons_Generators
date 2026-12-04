@@ -29,7 +29,6 @@ public final class Platform {
     static Identifier id(String namespace, String path) { return Identifier.fromNamespaceAndPath(namespace, path); }
     static String chemicalId(Object chemical) { return MekanismRegistration.id(chemical); }
     static boolean isServer(PylonBlockEntityBase pylon) { return pylon.getLevel() instanceof ServerLevel; }
-    static double mekanismFePerJoule() { return 1.0; }
     static Item item(Generator kind) { return GeneratorsMod.ITEMS_BY_KIND.get(kind).get(); }
     public static EnergyHandler energyPort(PylonBlockEntityBase pylon) {
         return ((SuperPylonBlockEntity) pylon).getEnergyHandler(null);
@@ -53,17 +52,17 @@ public final class Platform {
         return handler == null ? Fluids.EMPTY : handler.getResource(0).getFluid();
     }
 
-    static long useFluid(PylonBlockEntityBase pylon, long wanted, int batch) {
+    static long useFluid(PylonBlockEntityBase pylon, long wanted) {
         var handler = ((SuperPylonBlockEntity) pylon).getFluidHandler();
         if (handler == null || wanted <= 0) return 0;
         var resource = handler.getResource(0);
-        int amount = (int) Math.min(handler.getAmountAsLong(0) / batch, wanted) * batch;
+        int amount = (int) Math.min(handler.getAmountAsLong(0), wanted);
         if (amount <= 0 || resource.isEmpty()) return 0;
         try (var tx = Transaction.openRoot()) {
             int moved = handler.extract(0, resource, amount, tx);
             if (moved != amount) return 0;
             tx.commit();
-            return moved / batch;
+            return moved;
         }
     }
 
@@ -71,14 +70,7 @@ public final class Platform {
     static ItemStack fuelRemainder(ItemStack stack) { var remainder = stack.getCraftingRemainder();
         return remainder == null ? ItemStack.EMPTY : remainder.create(); }
 
-    static int bioRate() { return BioFallback.rate(); }
-    static Fuel bioItem(ServerLevel level, ItemStack item) { return BioFallback.item(level, item); }
-    static Fuel bioLiquid(ServerLevel level, Fluid fluid) { return BioFallback.liquid(level, fluid); }
-
-    public static boolean acceptsBioLiquid(PylonBlockEntityBase pylon, Fluid fluid) {
-        if (fluid == Fluids.EMPTY) return false;
-        return BioFallback.tagged(fluid) || pylon.getLevel() instanceof ServerLevel server && bioLiquid(server, fluid) != null;
-    }
+    static Fuel bioItem(ServerLevel level, ItemStack item) { return OritechFuel.item(level, item); }
 
     static int topY(ServerLevel level) { return level.getMaxY() + 1; }
     static boolean blocksBeacon(ServerLevel level, BlockPos pos, BlockState state) { return state.getLightDampening() >= 15; }

@@ -1,19 +1,20 @@
 package net.gasharaujo.pylongenerators;
 
+import java.math.BigDecimal;
+import java.util.regex.Pattern;
+
 public final class GeneratorState {
     private static final String KEY = "gspg:";
+    private static final Pattern SAVED_ENERGY = Pattern.compile("[0-9]{1,25}(?:\\.[0-9]{1,20})?");
     public Generator kind;
     long fuel;
-    int fuelPower;
-    int remainder;
+    BigDecimal fuelPower = BigDecimal.ZERO;
+    BigDecimal remainder = BigDecimal.ZERO;
     int divisor;
     public boolean crediting;
     long nextLightning = Long.MIN_VALUE;
     public String chemical = "";
     public long chemicalAmount;
-    public String chemicalFuelId = "";
-    public int chemicalFuelTicks;
-    public int chemicalFuelPower;
     private long chemicalTick = Long.MIN_VALUE;
     private long chemicalsReceived;
     private long chemicalsSent;
@@ -36,21 +37,19 @@ public final class GeneratorState {
 
     public String save() {
         if (kind == null) return "";
-        return KEY + kind.name() + ":" + fuel + ":" + fuelPower + ":" + remainder + ":" + divisor +
+        return KEY + kind.name() + ":" + fuel + ":" + fuelPower.stripTrailingZeros().toPlainString() + ":" +
+            remainder.stripTrailingZeros().toPlainString() + ":" + divisor +
             ":" + chemicalAmount + ":" + chemical.replace(':', '/') + ":" + nextLightning;
     }
 
     public void load(String saved) {
         kind = null;
         fuel = 0;
-        fuelPower = 0;
-        remainder = 0;
+        fuelPower = BigDecimal.ZERO;
+        remainder = BigDecimal.ZERO;
         divisor = 0;
         chemicalAmount = 0;
         chemical = "";
-        chemicalFuelId = "";
-        chemicalFuelTicks = 0;
-        chemicalFuelPower = 0;
         nextLightning = Long.MIN_VALUE;
         for (String token : saved.split(",")) {
             if (!token.startsWith(KEY)) continue;
@@ -59,9 +58,9 @@ public final class GeneratorState {
             try {
                 Generator loaded = Generator.valueOf(fields[0]);
                 long amount = Math.max(0, Long.parseLong(fields[1]));
-                int power = Math.max(0, Math.min(100_000_000, Integer.parseInt(fields[2])));
+                BigDecimal power = savedEnergy(fields[2]);
                 int scale = Math.max(0, Math.min(1025, Integer.parseInt(fields[4])));
-                int fraction = Math.max(0, Math.min(100_000_000, Integer.parseInt(fields[3])));
+                BigDecimal fraction = savedEnergy(fields[3]);
                 long gas = Math.max(0, Long.parseLong(fields[5]));
                 int separator = fields[6].indexOf('/');
                 long due = Long.parseLong(fields[7]);
@@ -70,7 +69,7 @@ public final class GeneratorState {
                     chemicalAmount = gas;
                 }
                 kind = loaded;
-                fuel = loaded.burnsFuel && power > 0 ? amount : 0;
+                fuel = loaded.burnsFuel && power.signum() > 0 ? amount : 0;
                 fuelPower = power;
                 remainder = fraction;
                 divisor = scale;
@@ -80,6 +79,10 @@ public final class GeneratorState {
                 // Ignore invalid saved generator records.
             }
         }
+    }
+
+    private static BigDecimal savedEnergy(String value) {
+        return SAVED_ENERGY.matcher(value).matches() ? new BigDecimal(value) : BigDecimal.ZERO;
     }
 
     public static boolean isGeneratorToken(String token) { return token.startsWith(KEY); }

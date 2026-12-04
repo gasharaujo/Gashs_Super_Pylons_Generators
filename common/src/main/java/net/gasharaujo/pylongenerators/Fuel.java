@@ -1,13 +1,13 @@
 package net.gasharaujo.pylongenerators;
 
+import java.math.BigDecimal;
 import net.gasharaujo.superpylons.block.PylonBlockEntityBase;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.Fluids;
 
-record Fuel(long units, int power, int batch) {
+record Fuel(long units, BigDecimal power) {
     static final int TICK = 125;
     static final int LAVA_MB = 50;
 
@@ -32,14 +32,15 @@ record Fuel(long units, int power, int batch) {
         return ticks > 0 ? ticks(ticks, power) : null;
     }
 
-    static Fuel liquid(Generator kind, ServerLevel level, Fluid fluid) {
-        if (kind == Generator.MAGMATIC && fluid == Fluids.LAVA) return new Fuel(LAVA_MB, 60, 1);
-        if (kind != Generator.BIO) return null;
-        if (fluid == Fluids.LAVA) return new Fuel(LAVA_MB, Platform.bioRate(), 1);
-        return Platform.bioLiquid(level, fluid);
+    static Fuel lava(Fluid fluid) {
+        return GeneratorRules.acceptsFluid(Generator.MAGMATIC, fluid) ? new Fuel(LAVA_MB, BigDecimal.valueOf(60)) : null;
     }
 
     static Fuel ticks(int ticks, int power) {
-        return new Fuel((long) ticks * TICK, power, 1);
+        return ticks(ticks, BigDecimal.valueOf(power));
+    }
+
+    static Fuel ticks(int ticks, BigDecimal power) {
+        return new Fuel((long) ticks * TICK, power);
     }
 }

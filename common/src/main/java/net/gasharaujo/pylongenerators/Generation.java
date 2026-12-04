@@ -1,5 +1,7 @@
 package net.gasharaujo.pylongenerators;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import net.gasharaujo.superpylons.block.PylonBlockEntityBase;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -60,33 +62,36 @@ public final class Generation {
         int room = room(pylon);
         if (room <= 0) return;
         int divisor = mods.fuelCost();
+        BigDecimal cost = BigDecimal.valueOf(divisor);
         if (state.divisor != divisor) {
-            state.remainder = state.divisor == 0 ? 0 : (int) ((long) state.remainder * divisor / state.divisor);
+            state.remainder = state.divisor == 0 ? BigDecimal.ZERO : state.remainder.multiply(cost)
+                .divide(BigDecimal.valueOf(state.divisor), 20, RoundingMode.DOWN);
             state.divisor = divisor;
         }
-        if (state.remainder >= divisor) {
-            int added = credit(pylon, Math.min(room, state.remainder / divisor));
-            state.remainder -= added * divisor;
+        if (state.remainder.compareTo(cost) >= 0) {
+            int added = credit(pylon, wholeEnergy(state.remainder, cost, room));
+            state.remainder = state.remainder.subtract(cost.multiply(BigDecimal.valueOf(added)));
             room -= added;
         }
         long budget = mods.burst() ? Long.MAX_VALUE : (long) divisor * mods.quantity();
         while (budget > 0 && room > 0) {
+            BigDecimal remaining = cost.multiply(BigDecimal.valueOf(room)).subtract(state.remainder);
             if (state.fuel == 0) {
                 Input input = input(pylon, level, state);
                 if (input == null) return;
-                int power = mods.fuelPower(input.fuel.power());
-                long required = Math.min(budget, divideUp((long) room * divisor - state.remainder, power));
+                BigDecimal power = mods.fuelPower(input.fuel.power());
+                long required = burnUnits(remaining, power, budget);
                 long wanted = divideUp(required, input.fuel.units());
                 long consumed = input.consume.take(wanted);
                 if (consumed <= 0) return;
                 state.fuel = consumed * input.fuel.units();
                 state.fuelPower = input.fuel.power();
             }
-            int power = mods.fuelPower(state.fuelPower);
-            long used = Math.min(state.fuel, Math.min(budget, divideUp((long) room * divisor - state.remainder, power)));
-            long produced = used * power + state.remainder;
-            int added = credit(pylon, (int) Math.min(room, produced / divisor));
-            state.remainder = (int) (produced - (long) added * divisor);
+            BigDecimal power = mods.fuelPower(state.fuelPower);
+            long used = burnUnits(remaining, power, Math.min(budget, state.fuel));
+            BigDecimal produced = power.multiply(BigDecimal.valueOf(used)).add(state.remainder);
+            int added = credit(pylon, wholeEnergy(produced, cost, room));
+            state.remainder = produced.subtract(cost.multiply(BigDecimal.valueOf(added)));
             state.fuel -= used;
             pylon.setChanged();
             room -= added;
@@ -122,12 +127,9 @@ public final class Generation {
                 return drained;
             });
         }
-        if (kind == Generator.MAGMATIC || kind == Generator.BIO) {
-            var fluid = Platform.fluid(pylon);
-            Fuel fuel = Fuel.liquid(kind, level, fluid);
-            if (fuel != null) {
-                return new Input(fuel, wanted -> Platform.useFluid(pylon, wanted, fuel.batch()));
-            }
+        if (kind == Generator.MAGMATIC) {
+            Fuel fuel = Fuel.lava(Platform.fluid(pylon));
+            if (fuel != null) return new Input(fuel, wanted -> Platform.useFluid(pylon, wanted));
         }
         return null;
     }
@@ -144,7 +146,14 @@ public final class Generation {
         }
     }
 
-    private static long divideUp(long amount, int by) { return (amount + by - 1) / by; }
+    private static int wholeEnergy(BigDecimal energy, BigDecimal cost, int room) {
+        return energy.divide(cost, 0, RoundingMode.DOWN).min(BigDecimal.valueOf(room)).intValueExact();
+    }
+
+    private static long burnUnits(BigDecimal energy, BigDecimal power, long limit) {
+        return energy.divide(power, 0, RoundingMode.CEILING).min(BigDecimal.valueOf(limit)).longValueExact();
+    }
+
     private static long divideUp(long amount, long by) { return 1 + (amount - 1) / by; }
     private record Input(Fuel fuel, Consume consume) {}
     @FunctionalInterface private interface Consume { long take(long wanted); }
