@@ -11,7 +11,7 @@ Addon de **Gasharaujo** para [Gash's Super Pylons](https://github.com/gasharaujo
 | Carvão | 60 FE/t | Combustível de fornalha | Energy I + fornalha |
 | Bio | Conforme o combustível | Líquidos do Fuel Generator do Oritech e químicos do Gas-Burning Generator do Mekanism | Energy IV + Biogerador do Oritech ou Gas-Burning Generator do Mekanism Generators |
 | Raios | 40.000 FE por raio | Atrai raios naturais quando exposto | Energy IV + para-raios |
-| Brotamento | 1.000 FE por crescimento | Intercepta o crescimento vindo de blocos de brotamento em qualquer face adjacente | Energy IV + bloco de ametista |
+| Brotamento | 1.000 FE por crescimento | Intercepta o crescimento nas seis faces de cada bloco de brotamento adjacente ao pylon | Energy IV + bloco de ametista |
 
 Use o gerador na mão sobre o pylon para instalar. O buffer inicial corresponde ao nível de Energy da receita. Um upgrade Energy acima desse nível amplia o buffer. O Magmático tem um tanque exclusivo para lava. No Bio, os upgrades de Inserir e Extrair Líquidos controlam a transferência de líquidos e químicos pela face de trabalho. Capacity define o volume e a taxa de transferência. Os fios de líquidos transferem químicos entre pylons com Bio. Itens já guardados no Bio podem ser retirados.
 

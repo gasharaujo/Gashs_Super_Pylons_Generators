@@ -75,34 +75,58 @@ public final class BuddingGeneration {
     }
 
     public static BlockState probe(Level level, BlockPos pos) {
-        return target(level, pos) == null ? null : Blocks.AIR.defaultBlockState();
+        Tick tick = adjacentTick(level, pos);
+        return tick == null || tick.pylonAt(pos) == null ? null : Blocks.AIR.defaultBlockState();
     }
 
     public static boolean intercept(Level level, BlockPos pos, BlockState result) {
-        PylonBlockEntityBase pylon = target(level, pos);
-        if (pylon == null) return false;
-        var access = GeneratorAccess.of(pylon);
-        if (!result.isAir() && result.getBlock() != pylon.getBlockState().getBlock() && !access.gspg$paused()) {
-            var ticks = TICKS.get();
-            TICKS.remove();
-            try {
-                Generation.credit(pylon, Modifiers.get(access).passivePower(Generator.BUDDING.power));
-            } finally {
-                TICKS.set(ticks);
-            }
+        Tick tick = adjacentTick(level, pos);
+        if (tick == null) return false;
+        PylonBlockEntityBase target = tick.pylonAt(pos);
+        if (target == null) {
+            if (result.isAir() || result == level.getBlockState(pos)) return false;
+        } else if (result.isAir() || result.getBlock() == target.getBlockState().getBlock()) {
+            return true;
         }
+        PylonBlockEntityBase recipient = tick.recipient(target);
+        if (recipient != null) creditGrowth(recipient);
         return true;
     }
 
-    private static PylonBlockEntityBase target(Level level, BlockPos pos) {
+    private static boolean canReceiveGrowth(PylonBlockEntityBase pylon) {
+        return pylon != null && !pylon.isRemoved() && !GeneratorAccess.of(pylon).gspg$paused() && Generation.room(pylon) > 0;
+    }
+
+    private static void creditGrowth(PylonBlockEntityBase pylon) {
+        var ticks = TICKS.get();
+        TICKS.remove();
+        try {
+            Generation.credit(pylon, Modifiers.get(GeneratorAccess.of(pylon)).passivePower(Generator.BUDDING.power));
+        } finally {
+            TICKS.set(ticks);
+        }
+    }
+
+    private static Tick adjacentTick(Level level, BlockPos pos) {
         var ticks = TICKS.get();
         Tick tick = ticks == null ? null : ticks.peek();
-        if (tick == null || tick.level != level || !tick.source.closerThan(pos, 1.01)) return null;
-        for (var pylon : tick.pylons) if (pylon.getBlockPos().equals(pos)) return pylon;
-        return null;
+        if (tick == null || tick.level != level || tick.pylons.isEmpty() ||
+            tick.source.equals(pos) || !tick.source.closerThan(pos, 1.01)) return null;
+        return tick;
     }
 
     private record Tick(ServerLevel level, BlockPos source, List<PylonBlockEntityBase> pylons) {
         Tick(ServerLevel level, BlockPos source) { this(level, source, new ArrayList<>(2)); }
+
+        PylonBlockEntityBase pylonAt(BlockPos pos) {
+            for (var pylon : pylons) if (pylon.getBlockPos().equals(pos)) return pylon;
+            return null;
+        }
+
+        PylonBlockEntityBase recipient(PylonBlockEntityBase target) {
+            if (canReceiveGrowth(target)) return target;
+            for (var pylon : pylons) if (canReceiveGrowth(pylon)) return pylon;
+            return null;
+        }
     }
 }

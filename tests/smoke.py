@@ -14,7 +14,7 @@ INSTANCES = Path.home() / "curseforge/minecraft/Instances"
 SERVERS = ROOT.parent / "Gash's Dedicated on Lan/verification-work"
 PYLONS = ROOT.parent / "Gash's Super Pylons"
 MOD = "gash_super_pylons_generators"
-ADDON_VERSION = "1.0.6"
+ADDON_VERSION = "1.0.7"
 PYLON = "gash_super_pylons:super_pylon"
 JDK17 = next(Path.home().glob(".gradle/jdks/*/bin/java.exe"))
 JDK21 = Path("C:/Program Files/Microsoft/jdk-21.0.12.8-hotspot/bin/java.exe")
@@ -195,9 +195,14 @@ def exercise(server):
     for pos in ["43 100 4", "45 100 4", "44 99 4", "44 101 4", "44 100 3", "44 100 5"]:
         server.energy(pos, "1..", f"lightning power pushed through face at {pos}")
     server.command("setblock 52 99 4 minecraft:budding_amethyst")
+    server.command("setblock 53 99 4 minecraft:small_amethyst_bud[facing=east]")
     server.generator("52 100 4", "BUDDING", "super_upgrade,speed_upgrade_6,quantity_upgrade_6", ',work_direction:"down"')
-    server.energy("52 100 4", "896000..", "Super budding runs extra growth attempts")
+    server.energy("52 100 4", "8960000..", "Super budding generates from repeated growth attempts")
     server.verify(f"if block 52 100 4 {PYLON}", "budding did not replace pylon")
+    server.verify("if block 51 99 4 minecraft:air if block 52 98 4 minecraft:air "
+                  "if block 52 99 3 minecraft:air if block 52 99 5 minecraft:air "
+                  "if block 53 99 4 minecraft:small_amethyst_bud[facing=east]",
+                  "budding blocks growth on free faces and keeps existing buds from advancing")
     server.command("setblock 55 100 4 minecraft:budding_amethyst")
     server.generator("56 100 4", "BUDDING", "super_upgrade,speed_upgrade_6,quantity_upgrade_6")
     server.energy("56 100 4", "896000..", "budding generates from a horizontal neighbor with the default work face")
