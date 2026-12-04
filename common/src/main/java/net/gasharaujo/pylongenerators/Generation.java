@@ -127,9 +127,9 @@ public final class Generation {
                 return drained;
             });
         }
-        if (kind == Generator.MAGMATIC) {
-            Fuel fuel = Fuel.lava(Platform.fluid(pylon));
-            if (fuel != null) return new Input(fuel, wanted -> Platform.useFluid(pylon, wanted));
+        if (kind.hasTank() && pylon.getFluidAmount() > 0) {
+            Fuel fuel = Fuel.liquid(kind, level, pylon);
+            if (fuel != null) return new Input(fuel, wanted -> Platform.useFluid(pylon, wanted, fuel.batch()));
         }
         return null;
     }

@@ -28,7 +28,8 @@ public final class FuelRemaining {
                 .stripTrailingZeros().toPlainString();
             remaining = Component.translatable(KEY + "time", seconds);
         }
-        if (state.kind == Generator.MAGMATIC && pylon.getFluidAmount() > 0) {
+        if (pylon.getFluidAmount() > 0 && (state.kind == Generator.MAGMATIC ||
+            state.kind == Generator.BIO && GeneratorRules.mayFuelBio(Platform.fluid(pylon)))) {
             remaining.append(" | ").append(Component.translatable(KEY + "liquid",
                 pylon.getFluidAmount(), pylon.getFluidName()));
         }

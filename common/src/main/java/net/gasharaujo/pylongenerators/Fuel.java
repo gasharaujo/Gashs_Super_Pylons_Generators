@@ -5,9 +5,8 @@ import net.gasharaujo.superpylons.block.PylonBlockEntityBase;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.material.Fluid;
 
-record Fuel(long units, BigDecimal power) {
+record Fuel(long units, BigDecimal power, int batch) {
     static final int TICK = 125;
     static final int LAVA_MB = 50;
 
@@ -19,7 +18,6 @@ record Fuel(long units, BigDecimal power) {
             case SLIME -> stack.is(Items.SLIME_BALL) ? ticks(320, 60) :
                 stack.is(Items.SLIME_BLOCK) ? ticks(2880, 60) : null;
             case COAL -> furnace(level, pylon, stack, kind.power);
-            case BIO -> Platform.bioItem(level, stack);
             default -> null;
         };
     }
@@ -32,8 +30,12 @@ record Fuel(long units, BigDecimal power) {
         return ticks > 0 ? ticks(ticks, power) : null;
     }
 
-    static Fuel lava(Fluid fluid) {
-        return GeneratorRules.acceptsFluid(Generator.MAGMATIC, fluid) ? new Fuel(LAVA_MB, BigDecimal.valueOf(60)) : null;
+    static Fuel liquid(Generator kind, ServerLevel level, PylonBlockEntityBase pylon) {
+        var fluid = Platform.fluid(pylon);
+        if (kind == Generator.MAGMATIC) {
+            return GeneratorRules.acceptsFluid(pylon, kind, fluid) ? new Fuel(LAVA_MB, BigDecimal.valueOf(kind.power), 1) : null;
+        }
+        return kind == Generator.BIO && GeneratorRules.mayFuelBio(fluid) ? Platform.bioLiquid(level, pylon, fluid) : null;
     }
 
     static Fuel ticks(int ticks, int power) {
@@ -41,6 +43,6 @@ record Fuel(long units, BigDecimal power) {
     }
 
     static Fuel ticks(int ticks, BigDecimal power) {
-        return new Fuel((long) ticks * TICK, power);
+        return new Fuel((long) ticks * TICK, power, 1);
     }
 }

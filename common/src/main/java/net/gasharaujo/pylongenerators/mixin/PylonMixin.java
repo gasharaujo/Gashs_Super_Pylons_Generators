@@ -197,8 +197,13 @@ abstract class PylonMixin implements GeneratorAccess {
     @Inject(method = "canFillFluid", at = @At("HEAD"), cancellable = true)
     private void gspg$fluids(Fluid fluid, CallbackInfoReturnable<Boolean> callback) {
         if (gspg$state.kind != null && gspg$state.kind.hasTank()) {
-            callback.setReturnValue(GeneratorRules.acceptsFluid(gspg$state.kind, fluid));
+            callback.setReturnValue(GeneratorRules.acceptsFluid(gspg$self(), gspg$state.kind, fluid));
         }
+    }
+
+    @Inject(method = "hasItemStorage", at = @At("HEAD"), cancellable = true)
+    private void gspg$bioItemStorage(CallbackInfoReturnable<Boolean> callback) {
+        if (gspg$state.kind == Generator.BIO) callback.setReturnValue(false);
     }
 
     @Inject(method = "canStoreItem", at = @At("HEAD"), cancellable = true)

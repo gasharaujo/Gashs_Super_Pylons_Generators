@@ -1,35 +1,55 @@
 package net.gasharaujo.pylongenerators;
 
 import com.mojang.logging.LogUtils;
+import java.math.BigDecimal;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 final class OritechFuel {
     private OritechFuel() {}
 
-    @SuppressWarnings("unchecked")
-    static Fuel item(ServerLevel level, ItemStack stack) {
-        var type = (RecipeType<Recipe<RecipeInput>>) BuiltInRegistries.RECIPE_TYPE.get(Platform.id("oritech", "bio_generator"));
-        if (type == null) return null;
+    static boolean accepts(ServerLevel level, Fluid fluid) {
+        return find(level, fluid, Integer.MAX_VALUE) != null;
+    }
+
+    static Fuel liquid(ServerLevel level, Fluid fluid, long available) {
+        var recipe = find(level, fluid, available);
+        if (recipe == null) return null;
         try {
-            var match = level.getRecipeManager().getRecipeFor(type, new SingleRecipeInput(stack), level);
-            if (match.isEmpty()) return null;
-            var recipe = match.get().value();
-            if (recipe.getIngredients().size() != 1) return null;
-            int ticks = (int) recipe.getClass().getMethod("getTime").invoke(recipe);
             var generators = Class.forName("rearth.oritech.init.OritechConfig").getField("generators").get(null);
-            Object data = generators.getClass().getField("bioGeneratorData").get(generators);
-            int power = ((ModConfigSpec.IntValue) data.getClass().getField("energyPerTick").get(data)).get();
-            return ticks > 0 && power > 0 ? Fuel.ticks(ticks, power) : null;
+            Object config = generators.getClass().getField("fuelGeneratorData").get(generators);
+            int power = ((ModConfigSpec.IntValue) config.getClass().getField("energyPerTick").get(config)).get();
+            return power > 0 ? new Fuel((long) recipe.ticks * Fuel.TICK, BigDecimal.valueOf(power), recipe.amount) : null;
         } catch (ReflectiveOperationException | LinkageError e) {
-            LogUtils.getLogger().debug("Cannot read Oritech Biogenerator fuel", e);
+            LogUtils.getLogger().debug("Cannot read Oritech Fuel Generator settings", e);
             return null;
         }
     }
+
+    @SuppressWarnings("unchecked")
+    private static RecipeFuel find(ServerLevel level, Fluid fluid, long available) {
+        var type = (RecipeType<Recipe<RecipeInput>>) BuiltInRegistries.RECIPE_TYPE.get(Platform.id("oritech", "fuel_generator"));
+        if (type == null) return null;
+        try {
+            for (var entry : level.getRecipeManager().getAllRecipesFor(type)) {
+                var recipe = entry.value();
+                var ingredient = recipe.getClass().getMethod("getFluidInput").invoke(recipe);
+                if (!(boolean) ingredient.getClass().getMethod("matchesFluid", Fluid.class).invoke(ingredient, fluid)) continue;
+                long amount = (long) ingredient.getClass().getMethod("amount").invoke(ingredient);
+                if (amount <= 0 || amount > available || amount > Integer.MAX_VALUE) continue;
+                int ticks = (int) recipe.getClass().getMethod("getTime").invoke(recipe);
+                if (ticks > 0) return new RecipeFuel(ticks, (int) amount);
+            }
+        } catch (ReflectiveOperationException | LinkageError e) {
+            LogUtils.getLogger().debug("Cannot read Oritech Fuel Generator recipes", e);
+        }
+        return null;
+    }
+
+    private record RecipeFuel(int ticks, int amount) {}
 }

@@ -27,7 +27,7 @@ public enum Generator {
 
     public String id() { return name().toLowerCase(Locale.ROOT) + "_generator"; }
     public boolean hasTank() { return this == MAGMATIC || this == BIO; }
-    public boolean burnsItems() { return burnsFuel && this != MAGMATIC; }
+    public boolean burnsItems() { return this == REDSTONE || this == SLIME || this == COAL; }
     public ItemStack stack() { return new ItemStack(Platform.item(this)); }
 
     public static Generator from(Item item) {

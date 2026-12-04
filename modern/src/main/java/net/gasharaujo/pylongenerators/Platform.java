@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.transfer.energy.EnergyHandlerUtil;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
@@ -52,17 +53,18 @@ public final class Platform {
         return handler == null ? Fluids.EMPTY : handler.getResource(0).getFluid();
     }
 
-    static long useFluid(PylonBlockEntityBase pylon, long wanted) {
+    static long useFluid(PylonBlockEntityBase pylon, long wanted, int batch) {
         var handler = ((SuperPylonBlockEntity) pylon).getFluidHandler();
         if (handler == null || wanted <= 0) return 0;
         var resource = handler.getResource(0);
-        int amount = (int) Math.min(handler.getAmountAsLong(0), wanted);
+        long available = Math.min(handler.getAmountAsLong(0), Integer.MAX_VALUE);
+        int amount = (int) Math.min(available / batch, wanted) * batch;
         if (amount <= 0 || resource.isEmpty()) return 0;
         try (var tx = Transaction.openRoot()) {
             int moved = handler.extract(0, resource, amount, tx);
             if (moved != amount) return 0;
             tx.commit();
-            return moved;
+            return moved / batch;
         }
     }
 
@@ -70,7 +72,20 @@ public final class Platform {
     static ItemStack fuelRemainder(ItemStack stack) { var remainder = stack.getCraftingRemainder();
         return remainder == null ? ItemStack.EMPTY : remainder.create(); }
 
-    static Fuel bioItem(ServerLevel level, ItemStack item) { return OritechFuel.item(level, item); }
+    static boolean acceptsBioLiquid(ServerLevel level, Fluid fluid) {
+        return OritechFuel.accepts(level, fluid);
+    }
+
+    static Fuel bioLiquid(ServerLevel level, PylonBlockEntityBase pylon, Fluid fluid) {
+        return OritechFuel.liquid(level, bioFluid(pylon));
+    }
+
+    private static FluidStack bioFluid(PylonBlockEntityBase pylon) {
+        var handler = ((SuperPylonBlockEntity) pylon).getFluidHandler();
+        if (handler == null) return FluidStack.EMPTY;
+        int amount = (int) Math.min(Integer.MAX_VALUE, handler.getAmountAsLong(0));
+        return amount > 0 ? handler.getResource(0).toStack(amount) : FluidStack.EMPTY;
+    }
 
     static int topY(ServerLevel level) { return level.getMaxY() + 1; }
     static boolean blocksBeacon(ServerLevel level, BlockPos pos, BlockState state) { return state.getLightDampening() >= 15; }

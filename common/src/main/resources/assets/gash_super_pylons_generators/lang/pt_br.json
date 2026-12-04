@@ -1,4 +1,5 @@
 {
+  "guide.gash_super_pylons_generators.title": "Geradores de Gash's Super Pylons",
   "itemGroup.gash_super_pylons_generators": "Geradores de energia",
   "message.gash_super_pylons_generators.occupied": "Este pylon já tem um gerador.",
   "message.gash_super_pylons_generators.drain": "Esvazie os buffers do gerador antes de removê-lo.",
@@ -17,7 +18,7 @@
   "tooltip.gash_super_pylons_generators.solar_generator": "35 FE/t · Céu aberto",
   "tooltip.gash_super_pylons_generators.magmatic_generator": "60 FE/t · Lava",
   "tooltip.gash_super_pylons_generators.coal_generator": "60 FE/t · Combustível de fornalha",
-  "tooltip.gash_super_pylons_generators.bio_generator": "Combustíveis do Oritech e líquidos ou químicos compatíveis",
+  "tooltip.gash_super_pylons_generators.bio_generator": "Combustíveis líquidos do Oritech e químicos do Mekanism",
   "tooltip.gash_super_pylons_generators.lightning_generator": "40.000 FE por raio",
   "tooltip.gash_super_pylons_generators.budding_generator": "1.000 FE por crescimento interceptado",
   "tooltip.gash_super_pylons_generators.fuel_remaining": "Combustível restante: %s",

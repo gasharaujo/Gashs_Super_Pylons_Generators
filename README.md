@@ -9,11 +9,11 @@ Addon de **Gasharaujo** para [Gash's Super Pylons](https://github.com/gasharaujo
 | Solar | 35 FE/t | Coluna acima livre como a de um beacon, inclusive através de bedrock | Energy II + sensor de luz solar |
 | Magmático | 60 FE/t | 50 mB de lava por segundo | Energy II + dois baldes de lava |
 | Carvão | 60 FE/t | Combustível de fornalha | Energy I + fornalha |
-| Bio | Conforme o combustível | Itens do Biogerador do Oritech e químicos do Gas-Burning Generator do Mekanism | Energy IV + Biogerador do Oritech ou Gas-Burning Generator do Mekanism Generators |
+| Bio | Conforme o combustível | Líquidos do Fuel Generator do Oritech e químicos do Gas-Burning Generator do Mekanism | Energy IV + Biogerador do Oritech ou Gas-Burning Generator do Mekanism Generators |
 | Raios | 40.000 FE por raio | Atrai raios naturais quando exposto | Energy IV + para-raios |
 | Brotamento | 1.000 FE por crescimento | Intercepta o crescimento vindo de blocos de brotamento em qualquer face adjacente | Energy IV + bloco de ametista |
 
-Use o gerador na mão sobre o pylon para instalar. O buffer inicial corresponde ao nível de Energy da receita. Um upgrade Energy acima desse nível amplia o buffer. O Magmático tem um tanque exclusivo para lava. O tanque do Bio recebe químicos que o Gas-Burning Generator aceita. Para químicos, Capacity define o volume e a taxa de transferência, e os upgrades de Inserir ou Extrair Líquidos operam na face de trabalho. Os fios de líquidos transferem químicos entre pylons com Bio.
+Use o gerador na mão sobre o pylon para instalar. O buffer inicial corresponde ao nível de Energy da receita. Um upgrade Energy acima desse nível amplia o buffer. O Magmático tem um tanque exclusivo para lava. No Bio, os upgrades de Inserir e Extrair Líquidos controlam a transferência de líquidos e químicos pela face de trabalho. Capacity define o volume e a taxa de transferência. Os fios de líquidos transferem químicos entre pylons com Bio. Itens já guardados no Bio podem ser retirados.
 
 Quantity multiplica a produção e o consumo. Speed multiplica a produção por `nível + 1` e o consumo por `1 + 1,2 × nível`. Super dobra a produção sem combustível. Nos geradores com combustível, Super sozinho dobra a produção e muda o coeficiente de Speed no consumo para `0,8`. Super com Quantity converte as reservas de combustível imediatamente até preencher o buffer, preservando o que ainda pode ser queimado.
 
@@ -21,7 +21,7 @@ Com Super, o Gerador de Raios faz uma tentativa conforme o intervalo do Speed, c
 
 O painel de inspeção mostra o combustível já carregado como tempo de queima ou energia no modo Super com Quantity, junto com o volume restante nos tanques.
 
-Oritech, Mekanism e Mekanism Generators são opcionais. A receita do Bio aparece quando uma das duas máquinas está registrada. A energia base segue a duração e a produção por tick da receita do Biogerador do Oritech ou do combustível do Gas-Burning Generator. Os upgrades do pylon são aplicados sobre esses valores. O teste com Oritech cobre NeoForge 1.21.1 e 26.1.2. O teste com Mekanism cobre a API de gases do Forge 1.20.1 e a API de químicos do NeoForge 1.21.1.
+Oritech, Mekanism e Mekanism Generators são opcionais. A receita do Bio aparece quando uma das duas máquinas está registrada. O Bio usa o volume por queima, a duração e a produção por tick do Fuel Generator do Oritech e dos combustíveis do Gas-Burning Generator. Os upgrades do pylon são aplicados sobre esses valores. O teste com Oritech cobre NeoForge 1.21.1 e 26.1.2. O teste com Mekanism cobre a API de gases do Forge 1.20.1 e a API de químicos do NeoForge 1.21.1.
 
 ## Compilação
 

@@ -2,6 +2,10 @@
   "replace": false,
   "values": [
     {
+      "id": "oritech:bio_generator",
+      "required": false
+    },
+    {
       "id": "oritech:bio_generator_block",
       "required": false
     },

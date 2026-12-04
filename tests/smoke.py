@@ -14,7 +14,7 @@ INSTANCES = Path.home() / "curseforge/minecraft/Instances"
 SERVERS = ROOT.parent / "Gash's Dedicated on Lan/verification-work"
 PYLONS = ROOT.parent / "Gash's Super Pylons"
 MOD = "gash_super_pylons_generators"
-ADDON_VERSION = "1.0.5"
+ADDON_VERSION = "1.0.6"
 PYLON = "gash_super_pylons:super_pylon"
 JDK17 = next(Path.home().glob(".gradle/jdks/*/bin/java.exe"))
 JDK21 = Path("C:/Program Files/Microsoft/jdk-21.0.12.8-hotspot/bin/java.exe")
@@ -224,11 +224,34 @@ def exercise(server):
     server.energy("68 100 4", "0", "Bio produces no energy from either legacy lava or coal")
     server.verify("if data block 69 100 6 {fluid_amount:0L} if data block 69 100 7 {fluid_amount:500L}",
                   "Bio rejects incoming lava")
+    chest_item = 'Count:1b' if server.version == "20.1" else 'count:1'
+    server.command(f'setblock 70 100 8 minecraft:chest{{Items:[{{Slot:0b,id:"minecraft:redstone",{chest_item}}}]}}')
+    server.generator("70 100 9", "BIO", "insert_item_upgrade", ',work_direction:"north"')
+    server.command("setblock 72 100 8 minecraft:chest")
+    server.generator("72 100 9", "BIO", "extract_item_upgrade",
+                     ',work_direction:"north"' + server.item("minecraft:coal"))
+    server.verify('if data block 72 100 9 {stored_count:0L} if data block 72 100 8 {Items:[{id:"minecraft:coal"}]}',
+                  "Bio allows automation to extract items stored before the update")
+    server.verify('if data block 70 100 9 {stored_count:0L} if data block 70 100 8 {Items:[{id:"minecraft:redstone"}]}',
+                  "Bio rejects incoming items even with Insert Items installed")
     if server.compat and server.version in ("21", "26.1.2"):
         server.generator("76 100 4", "BIO", super_quantity, server.item("oritech:solid_biofuel"))
-        oritech_rate = 64 if server.version == "21" else 128
-        server.energy("76 100 4", str(3200 * oritech_rate),
-                      f"Oritech solid biofuel gives 3,200 ticks at {oritech_rate} FE per tick")
+        server.energy("76 100 4", "0", "Bio no longer burns the Oritech solid biofuel in old saves")
+        server.verify('if data block 76 100 4 {stored_count:1L,stored_item:{id:"oritech:solid_biofuel"}}',
+                      "Bio preserves the old solid biofuel for extraction")
+        rate = 256 if server.version == "21" else 512
+        oil = template.replace("minecraft:lava", "oritech:still_oil")
+        diesel = template.replace("minecraft:lava", "oritech:still_diesel")
+        server.generator("76 100 6", "BIO", extra=",energy:100000000")
+        server.generator("76 100 7", "BIO", "extract_fluid_upgrade",
+                         ',work_direction:"north",energy:100000000,fluid_amount:250L,fluid_template:' + oil)
+        server.verify("if data block 76 100 6 {fluid_amount:250L} if data block 76 100 7 {fluid_amount:0L}",
+                      "Bio accepts the Fuel Generator's oil through the liquid port")
+        server.generator("78 100 4", "BIO", super_quantity, ',fluid_amount:250L,fluid_template:' + oil)
+        server.energy("78 100 4", str(2 * 20 * rate), "250 mB of oil yield two native 100 mB fuel batches")
+        server.verify("if data block 78 100 4 {fluid_amount:50L}", "Bio keeps the incomplete 50 mB batch")
+        server.generator("79 100 4", "BIO", super_quantity, ',fluid_amount:100L,fluid_template:' + diesel)
+        server.energy("79 100 4", str(80 * rate), "100 mB of diesel yield 80 ticks at the native power")
         liquid = template.replace("minecraft:lava", "oritech:still_biofuel")
         server.generator("77 100 4", "BIO", super_quantity, ',fluid_amount:500L,fluid_template:' + liquid)
         server.verify("if data block 77 100 4 {fluid_amount:500L}",
