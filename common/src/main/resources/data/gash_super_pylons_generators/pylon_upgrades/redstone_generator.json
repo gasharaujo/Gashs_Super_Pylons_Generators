@@ -1,0 +1,14 @@
+{
+  "item": "gash_super_pylons_generators:redstone_generator",
+  "slot": "generator",
+  "addon": "gash_super_pylons_generators:redstone_generator",
+  "tier": 1,
+  "value": 80,
+  "multiplier": 1,
+  "interval": 1,
+  "parameters": {
+    "capacity": 1000000,
+    "transfer": 10000,
+    "native_tick": 1
+  }
+}

@@ -50,6 +50,12 @@ public final class Generation {
     static int credit(PylonBlockEntityBase pylon, int requested) {
         if (requested <= 0) return 0;
         var state = GeneratorAccess.of(pylon).gspg$state();
+        var definition = state.definition(pylon.getLevel());
+        if (definition == null || definition.parameter("native_tick", 1) == 0) return 0;
+        int power = state.kind.power;
+        double multiplier = state.kind.burnsFuel ? 1 : definition.multiplier() * definition.value() / power;
+        requested = (int) Math.min(Integer.MAX_VALUE, Math.round(requested * multiplier));
+        if (requested <= 0) return 0;
         state.crediting = true;
         try {
             return Platform.credit(pylon, requested);
@@ -61,6 +67,12 @@ public final class Generation {
     private static void burn(PylonBlockEntityBase pylon, ServerLevel level, GeneratorState state, Modifiers mods) {
         int room = room(pylon);
         if (room <= 0) return;
+        var definition = state.definition(level);
+        if (definition == null) return;
+        double scale = state.kind.power == 0 ? definition.multiplier() :
+            definition.multiplier() * definition.value() / state.kind.power;
+        if (scale == 0) return;
+        BigDecimal factor = BigDecimal.valueOf(scale);
         int divisor = mods.fuelCost();
         BigDecimal cost = BigDecimal.valueOf(divisor);
         if (state.divisor != divisor) {
@@ -79,7 +91,7 @@ public final class Generation {
             if (state.fuel == 0) {
                 Input input = input(pylon, level, state);
                 if (input == null) return;
-                BigDecimal power = mods.fuelPower(input.fuel.power());
+                BigDecimal power = mods.fuelPower(input.fuel.power()).multiply(factor);
                 long required = burnUnits(remaining, power, budget);
                 long wanted = divideUp(required, input.fuel.units());
                 long consumed = input.consume.take(wanted);
@@ -87,7 +99,7 @@ public final class Generation {
                 state.fuel = consumed * input.fuel.units();
                 state.fuelPower = input.fuel.power();
             }
-            BigDecimal power = mods.fuelPower(state.fuelPower);
+            BigDecimal power = mods.fuelPower(state.fuelPower).multiply(factor);
             long used = burnUnits(remaining, power, Math.min(budget, state.fuel));
             BigDecimal produced = power.multiply(BigDecimal.valueOf(used)).add(state.remainder);
             int added = credit(pylon, wholeEnergy(produced, cost, room));

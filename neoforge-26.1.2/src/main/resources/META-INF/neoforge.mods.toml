@@ -33,7 +33,7 @@ side = "BOTH"
 [[dependencies.gash_super_pylons_generators]]
 modId = "gash_super_pylons"
 type = "required"
-versionRange = "[1.4.3,)"
+versionRange = "[1.6.1,)"
 ordering = "AFTER"
 side = "BOTH"
 

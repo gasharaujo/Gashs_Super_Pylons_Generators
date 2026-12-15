@@ -25,6 +25,15 @@ public enum Generator {
         this.burnsFuel = burnsFuel;
     }
 
+    public static Generator fromAddon(String name) {
+        for (Generator generator : values()) {
+            if (generator.definitionId().equals(name)) return generator;
+        }
+        return null;
+    }
+
+    public String definitionId() { return "gash_super_pylons_generators:" + id(); }
+
     public String id() { return name().toLowerCase(Locale.ROOT) + "_generator"; }
     public boolean hasTank() { return this == MAGMATIC || this == BIO; }
     public boolean burnsItems() { return this == REDSTONE || this == SLIME || this == COAL; }

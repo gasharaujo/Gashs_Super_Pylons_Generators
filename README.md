@@ -33,3 +33,7 @@ Oritech, Mekanism e Mekanism Generators são opcionais. A receita do Bio aparece
 | `neoforge-26.3` | 25 |
 
 Execute `gradlew build` de dentro do módulo. Opcionalmente, passe `-PsuperPylonsJar=<caminho>` para compilar contra uma cópia local do mod base. O JAR gerado aparece em `build/libs`.
+
+## Upgrades por datapack
+
+Os geradores são definidos em `data/gash_super_pylons_generators/pylon_upgrades`. O campo `addon` seleciona o gerador e `value` e `multiplier` ajustam a geração. Use `parameters.capacity` e `parameters.transfer` para a reserva e a taxa de FE. Com `parameters.native_tick` em 0, use `action` ou `function` para substituir a geração padrão.
