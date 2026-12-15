@@ -1,0 +1,14 @@
+{
+  "item": "gash_super_pylons_generators:magmatic_generator",
+  "slot": "generator",
+  "addon": "gash_super_pylons_generators:magmatic_generator",
+  "tier": 1,
+  "value": 60,
+  "multiplier": 1,
+  "interval": 1,
+  "parameters": {
+    "capacity": 10000000,
+    "transfer": 100000,
+    "native_tick": 1
+  }
+}

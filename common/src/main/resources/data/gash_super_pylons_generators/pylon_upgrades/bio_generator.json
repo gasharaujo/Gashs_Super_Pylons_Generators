@@ -1,0 +1,14 @@
+{
+  "item": "gash_super_pylons_generators:bio_generator",
+  "slot": "generator",
+  "addon": "gash_super_pylons_generators:bio_generator",
+  "tier": 1,
+  "value": 0,
+  "multiplier": 1,
+  "interval": 1,
+  "parameters": {
+    "capacity": 100000000,
+    "transfer": 1000000,
+    "native_tick": 1
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "item": "gash_super_pylons_generators:lightning_generator",
+  "slot": "generator",
+  "addon": "gash_super_pylons_generators:lightning_generator",
+  "tier": 1,
+  "value": 40000,
+  "multiplier": 1,
+  "interval": 1,
+  "parameters": {
+    "capacity": 100000000,
+    "transfer": 1000000,
+    "native_tick": 1
+  }
+}

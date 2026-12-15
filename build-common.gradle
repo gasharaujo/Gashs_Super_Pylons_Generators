@@ -1,6 +1,6 @@
 import java.nio.file.Files
 
-version = '1.0.7'
+version = '1.1.7'
 group = 'net.gasharaujo.pylongenerators'
 base.archivesName = "gash_super_pylons_generators-${loaderName}-${minecraftVersion}"
 def targetJava = javaVersion.toInteger()
@@ -17,7 +17,7 @@ sourceSets.main {
     }
 }
 
-def dependency = "gash_super_pylons-${loaderName}-${minecraftVersion}-1.4.3.jar"
+def dependency = "gash_super_pylons-${loaderName}-${minecraftVersion}-1.6.1.jar"
 def siblingJar = file("../../Gash's Super Pylons/artifacts/${dependency}")
 def suppliedJar = providers.gradleProperty('superPylonsJar').orNull
 def cachedJar = layout.buildDirectory.file("dependencies/${dependency}")
@@ -26,7 +26,7 @@ if (!suppliedJar && !siblingJar.isFile()) {
     def fetch = tasks.register('downloadSuperPylons') {
         outputs.file cachedJar
         doLast {
-            def connection = new URI("https://github.com/gasharaujo/gash_super_pylons/releases/download/v1.4.3/${dependency}").toURL().openConnection()
+            def connection = new URI("https://github.com/gasharaujo/gash_super_pylons/releases/download/v1.6.1/${dependency}").toURL().openConnection()
             connection.connectTimeout = 15000
             connection.readTimeout = 30000
             def destination = cachedJar.get().asFile.toPath()

@@ -3,6 +3,7 @@ package net.gasharaujo.pylongenerators;
 import net.gasharaujo.pylongenerators.mixin.PylonUpgradeRates;
 import net.gasharaujo.superpylons.block.PylonBlockEntityBase;
 import net.gasharaujo.superpylons.block.PylonUpgrade;
+import net.gasharaujo.superpylons.block.PylonUpgradeData.Definition;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 
@@ -11,8 +12,8 @@ public final class ChemicalTransfer {
 
     private ChemicalTransfer() {}
 
-    public static long capacity(PylonUpgrade storage) {
-        return PylonUpgradeRates.gspg$storageCapacity(BASE_CAPACITY, storage);
+    public static long capacity(Definition storage) {
+        return PylonBlockEntityBase.storageCapacity(BASE_CAPACITY, storage);
     }
 
     static long rate(PylonBlockEntityBase pylon) {
