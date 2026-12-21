@@ -1,5 +1,7 @@
 package net.gasharaujo.pylongenerators.mixin;
 
+import java.util.stream.Collector;
+import java.util.stream.Stream;
 import net.gasharaujo.pylongenerators.ChemicalTransfer;
 import net.gasharaujo.pylongenerators.Generation;
 import net.gasharaujo.pylongenerators.Generator;
@@ -154,11 +156,13 @@ abstract class PylonMixin implements GeneratorAccess {
         sync();
     }
 
-    @Inject(method = "saveUpgrades", at = @At("RETURN"), cancellable = true)
-    private void gspg$save(CallbackInfoReturnable<String> callback) {
-        if (gspg$state.kind == null) return;
-        String original = callback.getReturnValue();
-        callback.setReturnValue(original.isEmpty() ? gspg$state.save() : original + "," + gspg$state.save());
+    // Append before return callbacks so other addons can serialize their own upgrades as well.
+    @Redirect(method = "saveUpgrades", at = @At(value = "INVOKE",
+        target = "Ljava/util/stream/Stream;collect(Ljava/util/stream/Collector;)Ljava/lang/Object;"))
+    private Object gspg$save(Stream<String> upgrades, Collector<String, ?, String> collector) {
+        String original = upgrades.collect(collector);
+        if (gspg$state.kind == null) return original;
+        return original.isEmpty() ? gspg$state.save() : original + "," + gspg$state.save();
     }
 
     @Inject(method = "loadUpgrades", at = @At("RETURN"))

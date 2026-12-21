@@ -14,7 +14,7 @@ INSTANCES = Path.home() / "curseforge/minecraft/Instances"
 SERVERS = ROOT.parent / "Gash's Dedicated on Lan/verification-work"
 PYLONS = ROOT.parent / "Gash's Super Pylons"
 MOD = "gash_super_pylons_generators"
-ADDON_VERSION = "1.0.7"
+ADDON_VERSION = re.search(r"version = '([^']+)'", (ROOT / "build-common.gradle").read_text()).group(1)
 PYLON = "gash_super_pylons:super_pylon"
 JDK17 = next(Path.home().glob(".gradle/jdks/*/bin/java.exe"))
 JDK21 = Path("C:/Program Files/Microsoft/jdk-21.0.12.8-hotspot/bin/java.exe")
@@ -28,12 +28,15 @@ VERSIONS = {
 
 
 class Server:
-    def __init__(self, version, compat=False, use_installed=False):
+    def __init__(self, version, compat=False, use_installed=False, *, integration=True, addon_version=ADDON_VERSION, instance_name=None):
         self.version = version
         self.compat = compat
+        self.full_pack = instance_name is not None
         java, module, distribution, port = VERSIONS[version]
-        instance = INSTANCES / version
-        self.root = instance / ".pylon-generators-tests" / (("compat-" if compat else "base-") + str(time.time_ns()))
+        instance = INSTANCES / (instance_name or version)
+        if instance_name == "LostLabs":
+            distribution = ROOT / ".local/server-26.3.0.119"
+        self.root = ROOT / ".local" / "server-tests" / (instance_name or version) / (("compat-" if compat else "base-") + str(time.time_ns()))
         self.root.mkdir(parents=True)
         libraries = distribution / "libraries"
         def link_or_copy(source, destination):
@@ -44,7 +47,7 @@ class Server:
         shutil.copytree(libraries, self.root / "libraries", copy_function=link_or_copy)
         args = next(libraries.glob("net/*/*/*/win_args.txt"))
         shutil.copyfile(args, self.root / "win_args.txt")
-        eula = instance / ".timelesss-2.5.1-tests/eula.txt"
+        eula = INSTANCES / version / ".timelesss-2.5.1-tests/eula.txt"
         if not eula.exists() or "eula=true" not in eula.read_text(encoding="utf-8"):
             raise RuntimeError(f"Accepted test server EULA missing in {instance}")
         shutil.copyfile(eula, self.root / "eula.txt")
@@ -55,10 +58,16 @@ class Server:
         if len(base_jars) != 1:
             raise RuntimeError(f"Expected a single Super Pylons JAR in {installed}, found {base_jars}")
         shutil.copyfile(base_jars[0], mods / base_jars[0].name)
-        for integration in installed.glob(f"gash_super_pylons_integrations-{module}-*.jar"):
-            shutil.copyfile(integration, mods / integration.name)
+        if integration:
+            for jar in installed.glob(f"gash_super_pylons_integrations-{module}-*.jar"):
+                shutil.copyfile(jar, mods / jar.name)
+        if instance_name:
+            for jar in installed.glob("*.jar"):
+                if not jar.name.startswith(f"{MOD}-") and not (mods / jar.name).exists():
+                    link_or_copy(jar, mods / jar.name)
+            shutil.copytree(instance / "config", self.root / "config", dirs_exist_ok=True)
         addon_dir = installed if use_installed else ROOT / module / "build/libs"
-        addon = addon_dir / f"{MOD}-{module}-{ADDON_VERSION}.jar"
+        addon = addon_dir / f"{MOD}-{module}-{addon_version}.jar"
         shutil.copyfile(addon, mods / addon.name)
         if compat and version == "26.1.2":
             fixtures = ROOT / ".local/oritech-26"
@@ -75,22 +84,29 @@ class Server:
                     shutil.copyfile(jar, mods / jar.name)
         (self.root / "options.txt").write_text("soundCategory_master:0.0\n", encoding="utf-8")
         (self.root / "server.properties").write_text(
-            f"server-ip=127.0.0.1\nserver-port={port + (10 if compat else 0)}\n"
+            f"server-ip=127.0.0.1\nserver-port={port + (10 if compat else 0) + (20 if not integration else 0) + (30 if instance_name else 0)}\n"
             "online-mode=false\nlevel-type=minecraft:flat\nlevel-seed=12021\n"
             "spawn-protection=0\nview-distance=3\nsimulation-distance=3\ngenerate-structures=false\n"
             "pause-when-empty-seconds=-1\n", encoding="utf-8")
+        self.java = java
+        self.memory = "5G" if instance_name else "1600M"
+        self.counter = 0
+        self.start()
+
+    def start(self):
+        java = self.java
         self.commands = queue.Queue()
         self.process = subprocess.Popen(
-            [str(java), "-Xms256M", "-Xmx1600M", "-XX:ActiveProcessorCount=3", "@win_args.txt", "nogui"],
+            [str(java), "-Xms256M", f"-Xmx{self.memory}", "-XX:ActiveProcessorCount=3", "@win_args.txt", "nogui"],
             cwd=self.root, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             encoding="utf-8", errors="replace", bufsize=1, creationflags=subprocess.CREATE_NO_WINDOW,
             env={**os.environ, "JAVA_HOME": str(java.parent.parent)},
         )
-        self.counter = 0
-        threading.Thread(target=self.record, daemon=True).start()
+        self.reader = threading.Thread(target=self.record, daemon=True)
+        self.reader.start()
 
     def record(self):
-        with (self.root / "validation.log").open("w", encoding="utf-8") as log:
+        with (self.root / "validation.log").open("a", encoding="utf-8") as log:
             for line in self.process.stdout:
                 log.write(line)
                 log.flush()
@@ -115,19 +131,19 @@ class Server:
         return None
 
     def ready(self):
-        if not self.wait(r'Done \([0-9.]+s\)!', 220):
+        if not self.wait(r'Done \([0-9.]+s\)!', 420 if self.full_pack else 220):
             raise RuntimeError(f"Server startup timed out. See {self.root / 'validation.log'}")
         self.command("forceload add 0 0 127 15")
         self.command("scoreboard objectives add gspg_fe dummy")
         self.command("gamerule randomTickSpeed 0")
         self.command("gamerule minecraft:random_tick_speed 0")
         self.command("say GSPG_READY")
-        assert self.wait("GSPG_READY", 15), self.root
+        assert self.wait("GSPG_READY", 90 if self.full_pack else 15), self.root
 
     def verify(self, check, label, attempts=18):
         self.counter += 1
         marker = f"GSPG_PASS_{self.counter:02d}"
-        for _ in range(attempts):
+        for _ in range(attempts * (5 if self.full_pack else 1)):
             if callable(check):
                 check(marker)
             else:
@@ -153,12 +169,16 @@ class Server:
 
     def stop(self):
         if self.process.poll() is None:
-            self.command("stop")
+            try:
+                self.command("stop")
+            except OSError:
+                pass  # The server may have closed its input during a startup failure.
             try:
                 self.process.wait(timeout=30)
             except subprocess.TimeoutExpired:
                 self.process.kill()
                 self.process.wait()
+        self.reader.join(timeout=5)
 
 
 def exercise(server):
